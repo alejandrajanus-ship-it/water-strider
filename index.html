@@ -64,7 +64,7 @@ body{display:flex;align-items:center;justify-content:center}
 (()=>{
 const W=384,H=216;
 let SEC=1,WORLD=13950,FLAG=13800,GAP0,GAP1,LAUFEN_X,CPS,SHIPS,HEATS,REEDS,PLANTS=[],BEAV=[],LM=[],HAS_FALLS=true;
-let SURGES=[],surgeDone=[false,false],LMSAY=[];
+let SURGES=[],surgeDone=[false,false],LMSAY=[],ALG=[],LIT=[],ANG=[],YEAR=2018,NF=6;
 function setSection(n){SEC=n;WORLD=13950;FLAG=13800;SURGES=[];PLANTS=[];BEAV=[];LM=[];SHIPS=[];HEATS=[];REEDS=[];GAP0=GAP1=LAUFEN_X=-99999;HAS_FALLS=false;
  if(n===1){CPS=[2300,4800,7000,9300,11600,13000];SURGES=[{x:4200},{x:9000}];
   LM=[{x:3600,k:'gorge',n:'VIA MALA'},{x:7600,k:'town',n:'CHUR'},{x:10400,k:'castle',n:'VADUZ'},{x:13300,k:'lake',n:'LAKE CONSTANCE'}]}
@@ -148,7 +148,7 @@ let plats=[],gaps=[],pads=[],trees=[],TR=[],SW=[],LA=[],BA=[],FI=[],DR=[],BU=[],
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));const A=p(a),B=p(b);return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'}
 function buildLevel(){
- const rd=rng(SEC===2?2018:SEC===1?4411:7702);plats=[];gaps=[];pads=[];trees=[];TR=[];SW=[];LA=[];BA=[];FI=[];DR=[];BU=[];CO=[];BG=[];
+ const rd=rng(SEC===2?2018:SEC===1?4411:7702);plats=[];gaps=[];pads=[];trees=[];TR=[];SW=[];LA=[];BA=[];FI=[];DR=[];BU=[];CO=[];BG=[];ALG=[];LIT=[];ANG=[];
  function gen(x0,x1){
   let x=x0;
   while(x<x1){
@@ -185,6 +185,11 @@ function buildLevel(){
  for(let i=0;i<8;i++){let xx=1200+i*1600;while(ig(xx,10))xx+=20;BU.push({x:xx,y:118})}
  for(let x=140;x<FLAG-60;x+=100){if(ig(x,0)){continue}const pl=plats.find(q=>x>=q.x&&x<=q.x+q.w);CO.push({x,y:pl?pl.y-22:126,o:x})}
  for(const q of plats)if(gaps.some(g=>q.x>=g.a&&q.x<g.b))CO.push({x:q.x+q.w/2,y:q.y-22,o:q.x});
+ if(YEAR===2026){const rg=rng(900+SEC);FI=FI.slice(0,5);SW=SW.filter((e,i)=>i%5!==4);
+  let ax=FLAG*(.35+rg()*.3);for(let k=0;k<400&&!(free(ax,50)&&free(ax+45,40)&&free(ax+95,50));k++)ax+=20;ALG.push({x:ax,w:90});
+  for(let i=0;i<3;i++){let lx=2500+i*3800+rg()*800;for(let k=0;k<300&&!free(lx,30);k++)lx+=20;LIT.push({x:lx,o:i*40,k:i})}
+  const bk=plats.filter(q=>q.t==='bank'&&q.w>=70&&q.x>1500&&q.x<FLAG-400&&!trees.some(tr=>Math.abs(tr.x-q.x-14)<20));
+  for(let i=0;i<2&&bk.length;i++){const q=bk.splice((rg()*bk.length)|0,1)[0];ANG.push({x:q.x+14,y:q.y,o:(rg()*300)|0})}}
  if(HAS_FALLS)BG.push({x:300,k:'village',s:7},{x:9380,k:'village',s:9},{x:9660,k:'church',s:3});else BG.push({x:300,k:SEC===3?'aue':SEC===4?'vine':SEC===5?'weide':'forest',s:7});
  for(let x=700;x<FLAG;x+=300+(rd()*350|0)){if(HAS_FALLS&&Math.abs(x-9450)<500)continue;const k=rd();BG.push({x,k:SEC===5?(k<.3?'village':'weide'):SEC===4?(k<.2?'village':k<.75?'vine':k<.9?'forest':'church'):SEC===3?(k<.2?'village':k<.85?'aue':k<.93?'vine':'church'):SEC===1?(k<.3?'village':k<.9?'forest':'church'):(k<.45?'village':k<.7?'forest':k<.85?'vine':'church'),s:(rd()*1e6)|0})}
 }
@@ -209,20 +214,29 @@ de:{title:'LEVEL 1 · 2018',sub:'BRIEFING VOR DEM START',water:'WASSER ZUM START
 es:{title:'NIVEL 1 · 2018',sub:'INFORME ANTES DE EMPEZAR',water:'AGUA AL INICIO',cloud:'LA NUBE CUENTA',cloudt:'Te presento a Mo, un pequeño zapatero de agua en un largo viaje hacia el mar. El caluroso verano de 2018. El río aún está lleno de vida, y los peces quieren comerte. Hacia el final del viaje el agua se vuelve poco profunda. Descansa a la sombra cuando suba el termómetro.',how:'CÓMO CAMBIA EL JUEGO',howt:'Aprende a esquivar vencejos, truchas y larvas de libélula. Recoge gotas de glaciar para obtener energía.',inlv:'EN ESTE NIVEL (JUEGO)',rows:['Peces','Aves','Enemigos animales','Enemigos humanos','Alfombras de algas'],
  leg:'LEYENDA: NUEVO Y DESAPARECIDO',newl:'Nuevo en este nivel.',tapf:'Toca una figura para ver qué hace.',figs:[['Vencejo','Ave rápida desde arriba. Esquívala cuando se lance en picado.'],['Trucha','Salta fuera del agua. ¡Fíjate en las ondas!'],['Larva de libélula','Se arrastra por las orillas. Salta sobre su lomo para vencerla.'],['Bañistas','Personas flotan sobre aros. Salta por encima.']],
  real:'DATOS REALES · EMISIONES ALTAS',c1:'Agua del Rin más cálida',c1s:'que en 1990 a 2010',c2:'Hielo glaciar alpino restante',c2s:'% del volumen de 2017',you:'TÚ',tapb:'Toca una barra para ver detalles.',c1tip:['Hoy: aquí estás tú.','Más cálida que en 1990 a 2010 en','Más cálida que en 1990 a 2010 en'],c2tip:['Nivel de 2017: 100 %','Hielo glaciar restante: cerca del 50 %','Hielo glaciar restante: 5 % o menos'],src1:'Fuente: ICPR / BfG / Deltares 2025',src2:'Fuente: Zekollari, Huss et al. 2019',go:'EMPEZAR',ctl:'Moverse: flechas o botones en pantalla. Saltar: barra espaciadora o SALTO. Atrapa moscas (20 = vida extra). Cuidado con tormentas, inundaciones y derrames de petróleo.'}};
+Object.assign(STR.en,{m_algae:'Warm, slow water lets algae bloom. Algae carpets slow you down and use up oxygen that fish need.',m_angler:'Anglers drop their hooks into the shrinking river. Watch the line!',m_litter:'When the water drops, litter piles up in the river. Jump over it!',
+ m_y26_1:'Summer 2026. Swiss glaciers have lost about a quarter of their ice since 2015.',m_y26_2:'On 13 August 2026 Lake Constance fell to 275 cm, the lowest ever measured for that date since 1850.',m_y26_3:'The Rhine at Basel has warmed by more than 2 °C since the 1960s.',m_y26_4:'In August 2026 the gauge at Kaub fell to about 5 cm (raw data, not yet confirmed). The old record was 25 cm in October 2018.',m_y26_5:'Fewer fish, algae on warm slow water, litter and the first anglers on the bank.',cont2:'Tap or press any key for the next level',arrive4:'Next: Level 3, the year 2050 (coming soon)'});
+Object.assign(STR.de,{m_algae:'Warmes, langsames Wasser lässt Algen blühen. Algenteppiche bremsen dich und verbrauchen Sauerstoff, den die Fische brauchen.',m_angler:'Angler werfen ihre Haken in den schrumpfenden Fluss. Achte auf die Schnur!',m_litter:'Sinkt das Wasser, sammelt sich Müll im Fluss. Spring darüber!',
+ m_y26_1:'Sommer 2026. Die Schweizer Gletscher haben seit 2015 etwa ein Viertel ihres Eises verloren.',m_y26_2:'Am 13. August 2026 fiel der Bodensee auf 275 cm, den niedrigsten Wert für dieses Datum seit Messbeginn 1850.',m_y26_3:'Der Rhein bei Basel hat sich seit den 1960er Jahren um mehr als 2 °C erwärmt.',m_y26_4:'Im August 2026 fiel der Pegel bei Kaub auf etwa 5 cm (Rohdaten, noch nicht bestätigt). Der alte Rekord waren 25 cm im Oktober 2018.',m_y26_5:'Weniger Fische, Algen auf warmem, langsamem Wasser, Müll und die ersten Angler am Ufer.',cont2:'Tippen oder Taste drücken: nächstes Level',arrive4:'Als Nächstes: Level 3, das Jahr 2050 (bald)'});
+Object.assign(STR.es,{m_algae:'El agua cálida y lenta hace florecer las algas. Las alfombras de algas te frenan y gastan el oxígeno que necesitan los peces.',m_angler:'Los pescadores lanzan sus anzuelos al río cada vez más pequeño. ¡Cuidado con el hilo!',m_litter:'Cuando baja el agua, la basura se acumula en el río. ¡Salta por encima!',
+ m_y26_1:'Verano de 2026. Los glaciares suizos han perdido cerca de una cuarta parte de su hielo desde 2015.',m_y26_2:'El 13 de agosto de 2026 el lago de Constanza bajó a 275 cm, el nivel más bajo medido para esa fecha desde 1850.',m_y26_3:'El Rin en Basilea se ha calentado más de 2 °C desde los años 1960.',m_y26_4:'En agosto de 2026 el nivel en Kaub bajó a unos 5 cm (datos sin confirmar). El récord anterior era de 25 cm en octubre de 2018.',m_y26_5:'Menos peces, algas en el agua cálida y lenta, basura y los primeros pescadores en la orilla.',cont2:'Toca o pulsa una tecla para el siguiente nivel',arrive4:'Siguiente: nivel 3, el año 2050 (pronto)'});
+const BR26={en:{title:'LEVEL 2 · 2026',cloudt:'Summer 2026. Record low water at Kaub, algae carpets on warm, slow water. There are fewer fish, and the first anglers stand on the bank.',howt:'You start with less water, so the clock runs faster. Algae and litter block the way, and anglers drop hooks from the bank.',figs:[['Angler','Stands on the bank and drops a hook into the water. Wait until the line goes up.'],['Algae','Green carpets on warm, slow water. They slow you down and use up your water.'],['Litter','Bottles and bags float on the river. Jump over them.']],c1tip:['Today: you are here. At Basel the Rhine is already more than 2 °C warmer than in the 1960s.','',''],c2tip:['Swiss glaciers lost about 25 % of their ice since 2015.','','']},
+ de:{title:'LEVEL 2 · 2026',cloudt:'Sommer 2026. Rekord-Niedrigwasser bei Kaub, Algenteppiche auf warmem, langsamem Wasser. Es gibt weniger Fische, und die ersten Angler stehen am Ufer.',howt:'Du startest mit weniger Wasser, also läuft die Uhr schneller. Algen und Müll versperren den Weg, und Angler werfen Haken vom Ufer.',figs:[['Angler','Steht am Ufer und wirft einen Haken ins Wasser. Warte, bis die Schnur wieder hochgeht.'],['Algen','Grüne Teppiche auf warmem, langsamem Wasser. Sie bremsen dich und verbrauchen dein Wasser.'],['Müll','Flaschen und Tüten treiben im Fluss. Spring darüber.']],c1tip:['Heute: hier bist du. Bei Basel ist der Rhein schon mehr als 2 °C wärmer als in den 1960ern.','',''],c2tip:['Die Schweizer Gletscher verloren seit 2015 etwa 25 % ihres Eises.','','']},
+ es:{title:'NIVEL 2 · 2026',cloudt:'Verano de 2026. Nivel récord de agua baja en Kaub, alfombras de algas en agua cálida y lenta. Hay menos peces y los primeros pescadores esperan en la orilla.',howt:'Empiezas con menos agua, así que el reloj corre más rápido. Las algas y la basura bloquean el camino, y los pescadores lanzan anzuelos desde la orilla.',figs:[['Pescador','Está en la orilla y lanza un anzuelo al agua. Espera a que el hilo suba.'],['Algas','Alfombras verdes en agua cálida y lenta. Te frenan y gastan tu agua.'],['Basura','Botellas y bolsas flotan en el río. Salta por encima.']],c1tip:['Hoy: aquí estás tú. En Basilea el Rin ya está más de 2 °C más cálido que en los años 1960.','',''],c2tip:['Los glaciares suizos perdieron cerca del 25 % de su hielo desde 2015.','','']}};
 function renderBrief(){
- const b=BR[LANG],el=document.getElementById('brief');
+ const b=Object.assign({},BR[LANG],YEAR===2026?BR26[LANG]:{}),el=document.getElementById('brief');
  const sq=(n,of,c)=>{let h='';for(let i=0;i<of;i++)h+='<span class="sq'+(i<n?'':' e')+'" style="'+(i<n?'background:'+c:'')+'"></span>';return h};
- const rows=[[6,6,'#0050f0'],[5,6,'#0050f0'],[3,3,'#8a6a3a'],[1,9,'#e0005c'],[0,3,'#0050f0']];
- const figF=['fig_swift.png','fig_trout.png','fig_larva.png','fig_bathers.png'];
- const T1=[[0,0,'0'],[1.1,1.8,'+1.1 to 1.8 °C'],[2.9,4.2,'+2.9 to 4.2 °C']],yrs=['2018','2050','2100'],G=[100,50,5];
- let h='<div class="wrap"><h1>'+b.title+'</h1><div class="sub">'+b.sub+'</div><div class="water">'+b.water+'</div><div class="wbar"></div><div class="grid"><div class="panel"><div class="ph">'+b.cloud+'</div><div class="pb"><div class="cloudrow"><img src="cloud_t.png" alt=""><div>'+b.cloudt+'</div></div><h3>'+b.how+'</h3><div>'+b.howt+'</div><h3 class="pink">'+b.inlv+'</h3>';
+ const rows=YEAR===2026?[[5,6,'#0050f0'],[4,6,'#0050f0'],[3,3,'#8a6a3a'],[2,9,'#e0005c'],[1,3,'#00a000']]:[[6,6,'#0050f0'],[5,6,'#0050f0'],[3,3,'#8a6a3a'],[1,9,'#e0005c'],[0,3,'#0050f0']];
+ const figF=YEAR===2026?['fig_angler.png','fig_algae.png','fig_litter.png']:['fig_swift.png','fig_trout.png','fig_larva.png','fig_bathers.png'];
+ const T1=[[0,0,'0'],[1.1,1.8,'+1.1 to 1.8 °C'],[2.9,4.2,'+2.9 to 4.2 °C']],yrs=[String(YEAR),'2050','2100'],G=[YEAR===2026?75:100,50,5];
+ let h='<div class="wrap"><h1>'+b.title+'</h1><div class="sub">'+b.sub+'</div><div class="water">'+b.water+'</div><div class="wbar" style="'+(YEAR===2026?'background:linear-gradient(90deg,#3cb4ff 80%,#0d0b16 80%)':'')+'"></div><div class="grid"><div class="panel"><div class="ph">'+b.cloud+'</div><div class="pb"><div class="cloudrow"><img src="cloud_t.png" alt=""><div>'+b.cloudt+'</div></div><h3>'+b.how+'</h3><div>'+b.howt+'</div><h3 class="pink">'+b.inlv+'</h3>';
  rows.forEach((r,i)=>{h+='<div class="rowsq"><span class="n">'+b.rows[i]+'</span><span>'+sq(r[0],r[1],r[2])+'</span></div>'});
  h+='</div></div><div><div class="panel"><div class="ph">'+b.leg+'</div><div class="pb"><div class="figs">';
  b.figs.forEach((f,i)=>{h+='<button class="fig" data-i="'+i+'"><img src="'+figF[i]+'" alt="">'+f[0]+'</button>'});
  h+='</div><div class="info" id="finfo">'+b.tapf+'</div><div class="src">'+b.newl+'</div></div></div><div class="panel" style="margin-top:14px"><div class="ph">'+b.real+'</div><div class="pb"><div class="charts"><div><div class="ct">'+b.c1+'</div><div class="cs">'+b.c1s+'</div>';
  T1.forEach((r,i)=>{const lo=r[0]/5*100,w=Math.max(2,(r[1]-r[0])/5*100);h+='<div class="brow'+(i===0?' you':'')+'" data-g="1" data-i="'+i+'"><span class="yr">'+yrs[i]+(i===0?' '+b.you:'')+'</span><span class="track"><span class="fill" style="left:'+lo+'%;width:'+w+'%"></span>'+(i>0?'<span class="val">'+r[2]+'</span>':'')+'</span></div>'});
  h+='<div class="src">'+b.src1+'</div></div><div><div class="ct">'+b.c2+'</div><div class="cs">'+b.c2s+'</div>';
- G.forEach((v,i)=>{h+='<div class="brow'+(i===0?' you':'')+'" data-g="2" data-i="'+i+'"><span class="yr">'+yrs[i]+(i===0?' '+b.you:'')+'</span><span class="track"><span class="fill" style="left:0;width:'+v+'%"></span><span class="val">'+(i===2?'≤ 5':i===1?'≈ 50':'100')+' %</span></span></div>'});
+ G.forEach((v,i)=>{h+='<div class="brow'+(i===0?' you':'')+'" data-g="2" data-i="'+i+'"><span class="yr">'+yrs[i]+(i===0?' '+b.you:'')+'</span><span class="track"><span class="fill" style="left:0;width:'+v+'%"></span><span class="val">'+(i===2?'≤ 5':i===1?'≈ 50':YEAR===2026?'≈ 75':'100')+' %</span></span></div>'});
  h+='<div class="src">'+b.src2+'</div></div></div><div class="tip" id="ctip">'+b.tapb+'</div></div></div></div></div><button class="go" id="go">▶ '+b.go+'</button><div class="ctl">'+b.ctl+'</div></div>';
  el.innerHTML=h;el.style.display='block';el.scrollTop=0;
  el.querySelectorAll('.fig').forEach(f=>f.addEventListener('click',()=>{el.querySelectorAll('.fig').forEach(x=>x.classList.remove('sel'));f.classList.add('sel');const d=b.figs[+f.dataset.i];document.getElementById('finfo').innerHTML='<b>'+d[0]+'</b>: '+d[1]}));
@@ -284,9 +298,10 @@ ST.es.s.push({cloud:'¡Pasaste la Loreley! En octubre de 2018 el Rin bajó tanto
  {cloud:'¡Llegaste al Mar del Norte tras unos 1.230 km! En 2018 todo el río sufrió calor récord y agua muy baja.',chg:['El Rin se mantuvo por encima de 25 °C durante semanas entre Worms y Coblenza.','Las centrales tuvieron que reducir su producción porque el río estaba demasiado caliente.','La navegación se redujo mucho en otoño por el agua baja.'],nx:'Siguiente: nivel 2, el año 2026 (pronto).',ct:'Caudal semanal más bajo en 2018',cs:'en m³ por segundo, mínimos raros',src:'Fuente: informe 263 de la ICPR',max:500,rows:[['BASEL',391.8,'392','Basilea: 391,8 m³/s, un mínimo que se espera una vez cada 15 años.'],['MAXAU',447.7,'448','Maxau: 447,7 m³/s, un mínimo que se espera una vez cada 15 años.'],['WORMS',443.6,'444','Worms: 443,6 m³/s, un mínimo que se espera una vez cada 40 años.']]});
 function renderStory(n){
  const b=ST[LANG],d=b.s[n-1],el=document.getElementById('brief'),mk=MK[n-1];
- let h='<div class="wrap"><h1>'+b.clear(n)+'</h1><div class="sub">'+b.names[n-1]+'</div><div class="grid"><div class="panel"><div class="ph">'+b.here+'</div><div class="pb" style="padding:8px"><div style="position:relative;max-width:440px;margin:0 auto"><img src="rhine_map.png" alt="" style="width:100%;display:block;image-rendering:pixelated"><div class="mk" style="position:absolute;left:'+mk[0]+'%;top:'+mk[1]+'%;width:0;height:0"><span class="ring"></span><img src="sprite_g3.png" alt="" style="position:absolute;width:44px;left:-22px;top:-34px;image-rendering:pixelated"></div></div></div></div>';
- h+='<div><div class="panel"><div class="ph">'+b.what+'</div><div class="pb"><div class="cloudrow"><img src="cloud_t.png" alt=""><div>'+d.cloud+'</div></div><div class="info" style="margin-top:10px;min-height:0">'+b.stat(caught,flies)+'</div></div></div>';
- h+='<div class="panel" style="margin-top:14px"><div class="ph">'+b.chg+'</div><div class="pb"><ul style="margin:0;padding-left:20px">'+d.chg.map(x=>'<li style="margin:4px 0">'+x+'</li>').join('')+'</ul></div></div>';
+ let h='<div class="wrap"><h1>'+b.clear(n)+'</h1><div class="sub">'+b.names[n-1].replace('2018',YEAR)+'</div><div class="grid"><div class="panel"><div class="ph">'+b.here+'</div><div class="pb" style="padding:8px"><div style="position:relative;max-width:440px;margin:0 auto"><img src="rhine_map.png" alt="" style="width:100%;display:block;image-rendering:pixelated"><div class="mk" style="position:absolute;left:'+mk[0]+'%;top:'+mk[1]+'%;width:0;height:0"><span class="ring"></span><img src="sprite_g3.png" alt="" style="position:absolute;width:44px;left:-22px;top:-34px;image-rendering:pixelated"></div></div></div></div>';
+ h+='<div><div class="panel"><div class="ph">'+b.what+'</div><div class="pb"><div class="cloudrow"><img src="cloud_t.png" alt=""><div>'+d.cloud+'</div></div><div class="info" style="margin-top:10px;min-height:0">'+b.stat(caught,flies).replace(/ (of|von|de) 6 /,m=>m.replace('6',NF))+'</div></div></div>';
+
+ h+='<div class="panel" style="margin-top:14px"><div class="ph">'+b.chg.replace('2018',YEAR)+'</div><div class="pb"><ul style="margin:0;padding-left:20px">'+(YEAR===2026?[STR[LANG]['m_y26_'+n]]:d.chg).map(x=>'<li style="margin:4px 0">'+x+'</li>').join('')+'</ul></div></div>';
  h+='<div class="panel" style="margin-top:14px"><div class="ph">'+b.real+'</div><div class="pb"><div class="ct">'+d.ct+'</div><div class="cs">'+d.cs+'</div>';
  d.rows.forEach((r,i)=>{const lo=Array.isArray(r[1])?r[1][0]:0,hi=Array.isArray(r[1])?r[1][1]:r[1],w=Math.max(2,(hi-lo)/d.max*100),youRow=r[2]==='you';
   h+='<div class="brow'+(youRow?' you':'')+'" data-i="'+i+'"><span class="yr">'+r[0]+'</span><span class="track"><span class="fill" style="left:'+(lo/d.max*100)+'%;width:'+w+'%"></span>'+(youRow?'':'<span class="val">'+r[2]+'</span>')+'</span></div>'});
@@ -296,6 +311,7 @@ function renderStory(n){
  el.querySelectorAll('.brow').forEach(r=>r.addEventListener('click',()=>{el.querySelectorAll('.brow').forEach(x=>x.classList.remove('sel'));r.classList.add('sel');document.getElementById('ctip').textContent=d.rows[+r.dataset.i][3]}));
  document.getElementById('go').addEventListener('click',nextSection);
 }
+function hook(g){const ph=(t+g.o)%300,e=ph<50?ph/50:ph<130?1:ph<180?1-(ph-130)/50:-1;if(e<0)return null;const tx=g.x-24,ty=g.y-36,fy=floorY();return{x:tx,ty,y:ty+e*(fy-6-ty)}}
 function die(k){sfx('die');lives=0;flash=20;overWhy=k;state='over'}
 let LANG='en',langSel=0,flies=0,ckT=0,pop=null,oneT=0,coins=[];
 const tr=k=>(STR[LANG]&&STR[LANG][k])||STR.en[k]||k;
@@ -310,13 +326,13 @@ let EV={type:null,t:0,w:0},nextEv=2400,rainA=0,floodRise=0,oilA=0,banner=null,cl
 function floorY(){return 160+(100-water)*0.12-floodRise}
 function inGap(x){for(const g of gaps)if(x>=g.a&&x<g.b)return true;return false}
 function reset(full){
- if(full){lives=3;water=100;caught=0;cp=40;said={};flies=0;shipDone=[false,false];heatDone=[false,false];surgeDone=[false,false];SH=null;HT=0;heatA=0;VX=[];spinT=0;
+ if(full){lives=3;water=YEAR===2026?80:100;caught=0;cp=40;said={};flies=0;shipDone=[false,false];heatDone=[false,false];surgeDone=[false,false];SH=null;HT=0;heatA=0;VX=[];spinT=0;
   fish=FI.map(f=>({...f,got:false}));drops=DR.map(d=>({...d,got:false}));bugs=BU.map((b,i)=>({...b,got:false,o:i*20}));coins=CO.map(c=>({...c,got:false}))}
  trout=TR.map(o=>({...o}));swifts=SW.map(o=>({...o}));larvae=LA.map(l=>({pl:l.pl,x:l.x,d:1,alive:true}));bathers=BA.map(b=>({...b,x:b.a}));
 }
 function endEv(){vortHits=0;EV={type:null,t:0,w:0};nextEv=2400+(Math.random()*1800|0)}
 function spawn(){floodRise=0;ovh=0;vortHits=0;SH=null;HT=0;VX=[];spinT=0;SHIPS.forEach((h,i)=>{if(h.x>cp)shipDone[i]=false});SURGES.forEach((h,i)=>{if(h.x>cp)surgeDone[i]=false});HEATS.forEach((h,i)=>{if(h.x>cp)heatDone[i]=false});P={x:cp,y:floorY(),vx:0,vy:0,face:1,ground:true};inv=90;boost=0;coyote=0;jHeld=false;water=Math.max(water,55);endEv();nextEv=1800+(Math.random()*1800|0)}
-function newGame(keep){const fl=flies;reset(true);if(keep)flies=fl;t=0;cam=0;queue=[];msg=null;restFx=0;shade=false;flash=0;temp=SEC===1?9:22;rainA=0;floodRise=0;oilA=0;banner=null;cloudV=0;spawn();state='play';say(['start0','start','start2','start3','start4'][SEC-1],SEC===1?'':'ICPR report 263');if(SEC===1)say('hint')}
+function newGame(keep){const fl=flies;reset(true);if(keep)flies=fl;t=0;cam=0;queue=[];msg=null;restFx=0;shade=false;flash=0;temp=SEC===1?9:22;rainA=0;floodRise=0;oilA=0;banner=null;cloudV=0;spawn();state='play';if(YEAR===2026)say('y26_'+SEC,['GLAMOS, SCNAT','LUBW via wetter.net','BAFU; ICPR report 263','WSV, WSA Rhein, BfG via dpa',''][SEC-1]);else say(['start0','start','start2','start3','start4'][SEC-1],SEC===1?'':'ICPR report 263');if(SEC===1)say('hint')}
 function say(k,src){queue.push({k,src:src||'',t:330})}
 
 function makeRed(){const c=document.createElement('canvas');c.width=50;c.height=40;const x=c.getContext('2d');x.drawImage(img.sprite,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='#ff1a0a';x.fillRect(0,0,50,40);spriteRed=c}
@@ -327,7 +343,7 @@ function advance(){
  else if(state==='story')return;
  else if(state==='over'){lock=20;lives=3;reset(false);spawn();state='play'}
  else if(state==='oilover'){lock=20;newGame()}
- else if(state==='done'){lock=20;setSection(1);buildLevel();newGame()}
+ else if(state==='done'){lock=20;YEAR=YEAR===2018?2026:2018;NF=YEAR===2026?5:6;setSection(1);buildLevel();state='brief';renderBrief()}
 }
 
 // ---------- update ----------
@@ -393,6 +409,10 @@ function update(){
  if(HAS_FALLS&&P.y>100&&P.x>8020&&P.x<8152){P.x=P.x<8086?8020:8152;P.vx=0}
  if(HAS_FALLS&&onFloor&&Math.abs(P.x-8010)<12){lose('suck');return}
  let inPl=false;
+ if(YEAR===2026){
+  for(const a of ALG){if(!said.algae&&Math.abs(P.x-a.x)<350){said.algae=1;say('algae')}if(onFloor&&P.x>a.x&&P.x<a.x+a.w){P.x-=P.vx*.5;water-=.012}}
+  for(const l of LIT){if(!said.litter&&Math.abs(P.x-l.x)<350){said.litter=1;say('litter')}if(onFloor&&Math.abs(P.x-l.x)<11)hurt()}
+  for(const g of ANG){if(!said.angler&&Math.abs(P.x-g.x)<350){said.angler=1;say('angler')}const h=hook(g);if(h&&hit(P.x-8,P.y-13,16,13,h.x-3,h.y-3,7,8))hurt()}}
  for(const pl of PLANTS){const pipe=pl.x+385;if(P.x>pl.x&&P.x<pl.x+470)inPl=true;
   if(!said['pl'+pl.x]&&P.x>pl.x-60){said['pl'+pl.x]=1;banner={k:'ev_plant',t:240};sfx('heat')}
   if(onFloor&&P.x>pipe-70&&P.x<pipe)P.x+=1.0;
@@ -411,7 +431,7 @@ function update(){
  if(water<=0){water=0;lose('dry');return}
  if((heatA>.5||(inPl&&P.y>=fy-3&&!inGap(P.x)))&&!shade&&!rest)ovh=Math.min(1,ovh+(inPl?1/300:1/420));else ovh=Math.max(0,ovh-1/120);
  if(ovh>=1){die('over_heat');return}
- const tt=(SEC===1?9+8*Math.min(1,P.x/FLAG):22+5*Math.min(1,P.x/FLAG))+4*heatA+(inPl?3:0)-(shade?1:0);temp+=(tt-temp)*.05;
+ const tt=(YEAR===2026?1:0)+(SEC===1?9+8*Math.min(1,P.x/FLAG):22+5*Math.min(1,P.x/FLAG))+4*heatA+(inPl?3:0)-(shade?1:0);temp+=(tt-temp)*.05;
  // messages (only while standing still)
  if(HAS_FALLS){if(!said.munot&&P.x>330){said.munot=1;say('munot')}
  if(!said.falls&&P.x>GAP0-300){said.falls=1;say('falls')}
@@ -593,8 +613,11 @@ function drawWorld(){
    if(p.t==='big'){R(x+26,p.y-10,3,10,'#6a3a10');R(x+18,p.y-20,19,11,'#00a800');R(x+22,p.y-24,11,5,'#00a800')}}}
  // trees
  for(const tr of trees){const x=tr.x-cam;if(x<-20||x>W+20)continue;R(x-2,tr.y-16,5,16,'#7a3a10');R(x-12,tr.y-34,25,16,'#00a800');R(x-7,tr.y-40,15,8,'#00a800');R(x-12,tr.y-22,25,3,'#007800')}
+ for(const g of ANG){const x=g.x-cam;if(x<-60||x>W+60)continue;const y=g.y;R(x-3,y-16,7,10,'#3a6a3a');R(x-2,y-22,5,5,'#f4b08a');R(x-3,y-24,8,3,'#e0004c');R(x-3,y-6,3,6,'#222');R(x+1,y-6,3,6,'#222');for(let k=0;k<11;k++)R(x-3-k*1.9,y-16-k*1.8,2,2,'#6a4a22');const h=hook(g);if(h){R(h.x-cam,h.ty,1,h.y-h.ty,'#fff');R(h.x-cam-1,h.y,3,3,'#e0004c')}}
  // checkpoints
  for(const c of CPS){const x=c-cam,on=cp>=c;R(x,fy-34,2,34,'#ddd');R(x+2,fy-34,14,9,on?'#20c040':'#e8e8e8');R(x+2,fy-34,14,2,on?'#70ff90':'#fff');R(x-4,fy-3,10,3,'#888')}
+ for(const a of ALG){const x=a.x-cam;if(x<-100||x>W+20)continue;R(x,fy+4,a.w,8,'#1a6a5a');R(x,fy-3,a.w,7,'#7ed017');for(let i=0;i<a.w;i+=12)R(x+i,fy-6-(i*7%3),10,4,'#6ac010');for(const ex of[22,56]){R(x+ex,fy-9,5,5,'#fff');R(x+ex+1,fy-8,3,3,'#111')}R(x+30,fy-3,8,1,'#2a5a10')}
+ for(const l of LIT){const x=l.x-cam;if(x<-20||x>W+20)continue;const b=Math.round(Math.sin((t+l.o)*.06)*1.5);if(l.k%2){R(x-3,fy-12+b,6,12,'#a8e4ff');R(x-3,fy-8+b,6,3,'#e0005c');R(x-1,fy-15+b,2,3,'#e0005c')}else{R(x-5,fy-10+b,10,10,'#eee');R(x-3,fy-13+b,6,3,'#bbb');R(x-5,fy-3+b,10,1,'#999')}}
  // lily pads
  for(const p of pads){const x=p-cam;if(x<-20||x>W+20)continue;R(x-15,fy-1,30,4,'#00a020');R(x-11,fy-3,22,2,'#00a020');R(x+4,fy-7,5,5,'#ff70c8');R(x-3,fy,10,1,'#006010')}
  if(restFx>0){T('Z',P.x-cam+8,P.y-26-(restFx/8%8),10,'#fff');}
@@ -659,7 +682,7 @@ function drawHUD(){
  R(96,4,86,12,'#fff');R(98,6,82,8,'#1a1a3a');
  R(98,6,Math.max(0,water)*.82,8,water<25&&(t>>3)&1?'#ff4040':'#3cb4ff');
  T(tr('time'),188,14,8,'#3cb4ff');
- T(tr('fish')+' '+caught+'/6',262,14,9,'#fff');T(tr('flies')+' '+flies,318,14,9,'#9be000');
+ T(tr('fish')+' '+caught+'/'+NF,262,14,9,'#fff');T(tr('flies')+' '+flies,318,14,9,'#9be000');
  // thermometer
  const tx=366,tf=Math.max(0,Math.min(1,(temp-(SEC===1?5:20))/(SEC===1?27:12))),th=Math.round(tf*96);
  T(Math.round(temp)+'°C',tx,34,10,'#fff','center');
@@ -676,13 +699,13 @@ function drawHUD(){
  if(ovh>.02){R(W/2-42,176,84,10,'#fff');R(W/2-40,178,80,6,'#3a0a0a');R(W/2-40,178,80*ovh,6,ovh>.7&&(t>>2)&1?'#fff':'#ff2a20');T(tr('overheat'),W/2,172,9,'#ff6a50','center')}
  if(vortHits>0&&EV.type==='flood')T(tr('whirl')+' '+vortHits+'/3',W/2,160,9,'#8fd0ff','center')
  if(boost>0)T(tr('boost'),W/2,172,10,'#ffd23c','center');
- if(t<240&&state==='play'){ctx.globalAlpha=t>200?(240-t)/40:1;T(tr(['title0','title','title2','title3','title4'][SEC-1]),8,100,16,'#ffb800');T(tr(['sub0','sub','sub2','sub3','sub4'][SEC-1]),8,114,10,'#fff');ctx.globalAlpha=1}
+ if(t<240&&state==='play'){ctx.globalAlpha=t>200?(240-t)/40:1;T(tr(['title0','title','title2','title3','title4'][SEC-1]).replace('2018',YEAR),8,100,16,'#ffb800');T(tr(['sub0','sub','sub2','sub3','sub4'][SEC-1]),8,114,10,'#fff');ctx.globalAlpha=1}
  if(msg&&cloudV>0){
   const a=cloudV;ctx.globalAlpha=a;
   ctx.font='bold 11px "Courier New",monospace';
   const bx=12,by=34,bw=332,lines=wrap(tr('m_'+msg.k),bw-62),bh=20+lines.length*13+(msg.src?11:3);
   R(bx+4,by+4,bw,bh,'#000');R(bx,by,bw,bh,'#fdf3dc');R(bx,by,bw,14,'#2a7fd0');
-  T(tr('cloud'),bx+bw/2,by+11,10,'#fff','center');
+  T(tr('cloud').replace('2018',YEAR),bx+bw/2,by+11,10,'#fff','center');
   ctx.drawImage(img.cloud,bx+5,by+19,44,34);
   ctx.font='bold 11px "Courier New",monospace';ctx.textAlign='left';ctx.fillStyle='#111';
   lines.forEach((l,i)=>ctx.fillText(l,bx+56,by+27+i*13));
@@ -696,8 +719,8 @@ function drawHUD(){
 function drawEnd(over){
  R(0,0,W,H,over||SEC<5?'#14142a':'#1a66d8');
  if(over){T(tr('over'),W/2,80,26,'#ff5050','center');T(tr(overWhy),W/2,112,10,'#fff','center');T(tr('retry'),W/2,150,9,'#ffd23c','center')}
- else if(SEC>=5){R(0,150,W,66,'#0f4fb0');for(let i=0;i<12;i++)R((i*37+t)%W,156+(i*11)%50,14,2,'#3c9cff');T(tr('arrive'),W/2,60,18,'#ffd23c','center');T(tr('arrive2'),W/2,84,11,'#fff','center');T(tr('caught')+caught+tr('of'),W/2,108,11,'#fff','center');T(tr('arrive3'),W/2,130,10,'#fff','center');T(tr('again'),W/2,206,10,'#ffd23c','center');R(W/2-6,64,0,0,'#fff');ctx.drawImage(img.sprite,W/2-25,148,50,40)}
- else{T(ST[LANG].clear(SEC),W/2,60,20,'#ffb800','center');T(ST[LANG].names[SEC-1],W/2,84,12,'#fff','center');
+ else if(SEC>=5){R(0,150,W,66,'#0f4fb0');for(let i=0;i<12;i++)R((i*37+t)%W,156+(i*11)%50,14,2,'#3c9cff');T(tr('arrive'),W/2,60,18,'#ffd23c','center');T(tr('arrive2').replace('2018',YEAR),W/2,84,11,'#fff','center');T(tr('caught')+caught+tr('of').replace('6',NF),W/2,108,11,'#fff','center');T(tr(YEAR===2018?'arrive3':'arrive4'),W/2,130,10,'#fff','center');T(tr(YEAR===2018?'cont2':'again'),W/2,206,10,'#ffd23c','center');R(W/2-6,64,0,0,'#fff');ctx.drawImage(img.sprite,W/2-25,148,50,40)}
+ else{T(ST[LANG].clear(SEC),W/2,60,20,'#ffb800','center');T(ST[LANG].names[SEC-1].replace('2018',YEAR),W/2,84,12,'#fff','center');
   T(tr('caught')+caught+tr('of'),W/2,106,12,'#3cb4ff','center');T(tr('flies2')+flies,W/2,124,12,'#9be000','center');T(tr('nextB'),W/2,146,10,'#fff','center');T(tr('again'),W/2,172,10,'#ffd23c','center')}
 }
 function drawLang(){
@@ -718,6 +741,6 @@ function loop(ts){
  else{drawWorld();drawFX();drawHUD()}
  requestAnimationFrame(loop)
 }
-window.__game={ev:startEvent,lv:()=>JSON.stringify({plats,gaps}),get P(){return P},set(x){cp=x;P.x=x},get state(){return state},sec(){return SEC},go2(n){document.getElementById('brief').style.display='none';setSection(n||3);buildLevel();newGame(true)},story(){renderStory(SEC);state='story';lock=0},get ac(){return AC?AC.state+' muted='+muted+' t='+AC.currentTime.toFixed(2):'none'},get ovh(){return ovh},get sh(){return SH?SH.t:-1},get fr(){return floodRise},get ev2(){return JSON.stringify(EV)},keys};
+window.__game={ev:startEvent,lvY:()=>({alg:ALG,lit:LIT,ang:ANG,fi:FI.length,year:YEAR,w:water}),lv:()=>JSON.stringify({plats,gaps}),get P(){return P},set(x){cp=x;P.x=x},get state(){return state},sec(){return SEC},go2(n,y){if(y){YEAR=y;NF=y===2026?5:6}document.getElementById('brief').style.display='none';setSection(n||3);buildLevel();newGame(true)},story(){renderStory(SEC);state='story';lock=0},get ac(){return AC?AC.state+' muted='+muted+' t='+AC.currentTime.toFixed(2):'none'},get ovh(){return ovh},get sh(){return SH?SH.t:-1},get fr(){return floodRise},get ev2(){return JSON.stringify(EV)},keys};
 })();
 </script></body></html>
