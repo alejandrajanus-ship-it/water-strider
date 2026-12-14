@@ -568,6 +568,6 @@ function loop(ts){
  else{drawWorld();drawFX();drawHUD()}
  requestAnimationFrame(loop)
 }
-window.__game={ev:startEvent,lv:()=>JSON.stringify({plats,gaps}),get P(){return P},set(x){cp=x;P.x=x},get state(){return state},get ovh(){return ovh},get sh(){return SH?SH.t:-1},get fr(){return floodRise},get ev2(){return JSON.stringify(EV)},keys};
+window.__game={ev:startEvent,lv:()=>JSON.stringify({plats,gaps}),get P(){return P},set(x){cp=x;P.x=x},get state(){return state},get ac(){return AC?AC.state+' muted='+muted+' t='+AC.currentTime.toFixed(2):'none'},get ovh(){return ovh},get sh(){return SH?SH.t:-1},get fr(){return floodRise},get ev2(){return JSON.stringify(EV)},keys};
 })();
 </script></body></html>
