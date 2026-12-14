@@ -64,11 +64,15 @@ body{display:flex;align-items:center;justify-content:center}
 (()=>{
 const W=384,H=216;
 let SEC=1,WORLD=13950,FLAG=13800,GAP0,GAP1,LAUFEN_X,CPS,SHIPS,HEATS,REEDS,PLANTS=[],BEAV=[],LM=[],HAS_FALLS=true;
-let SURGES=[],surgeDone=[false,false];
+let SURGES=[],surgeDone=[false,false],LMSAY=[];
 function setSection(n){SEC=n;WORLD=13950;FLAG=13800;SURGES=[];PLANTS=[];BEAV=[];LM=[];SHIPS=[];HEATS=[];REEDS=[];GAP0=GAP1=LAUFEN_X=-99999;HAS_FALLS=false;
  if(n===1){CPS=[2300,4800,7000,9300,11600,13000];SURGES=[{x:4200},{x:9000}];
   LM=[{x:3600,k:'gorge',n:'VIA MALA'},{x:7600,k:'town',n:'CHUR'},{x:10400,k:'castle',n:'VADUZ'},{x:13300,k:'lake',n:'LAKE CONSTANCE'}]}
  else if(n===2){GAP0=9000;GAP1=9340;LAUFEN_X=9450;HAS_FALLS=true;CPS=[2300,4600,6900,7550,8800,10900,12500];SHIPS=[{x:3300},{x:11200}];HEATS=[{x:5200},{x:11900}];REEDS=[3560,3740,11460,11640]}
+ else if(n===4){CPS=[1500,4200,6400,9000,11200,13000];SHIPS=[{x:2700},{x:7800},{x:11950}];HEATS=[{x:5000},{x:10200}];REEDS=[2960,3140,8060,8240,12210,12390];
+  LM=[{x:3500,k:'loreley',n:'LORELEY'},{x:6500,k:'pfalz',n:'PFALZGRAFENSTEIN'},{x:9800,k:'castle',n:'MARKSBURG'}];LMSAY=['lor','pfalz','vine']}
+ else if(n===5){CPS=[2300,4300,6300,8000,10200,12300,13500];SHIPS=[{x:1000},{x:5200},{x:11000}];HEATS=[{x:6800}];REEDS=[1260,1440,5460,5640,11260,11440];PLANTS=[{x:3000},{x:9000}];
+  LM=[{x:1500,k:'dom',n:'COLOGNE'},{x:3200,k:'cranes',n:'DUISBURG'},{x:9200,k:'chimney',n:'RUHR'},{x:11700,k:'mill',n:'NETHERLANDS'},{x:13200,k:'cranes',n:'ROTTERDAM'}];LMSAY=['dom','duis','',  'delta','rot']}
  else{CPS=[2300,4300,6000,7900,9400,11400,13500];SHIPS=[{x:5000},{x:11900}];HEATS=[{x:7000},{x:12600}];REEDS=[5260,5440,12160,12340];
   PLANTS=[{x:2900},{x:8500},{x:10600}];BEAV=[6400,9900];
   LM=[{x:3100,k:'plant',n:'FESSENHEIM'},{x:6300,k:'munster',n:'STRASBOURG'},{x:8700,k:'chimney',n:'KARLSRUHE'},{x:10800,k:'cooling',n:'PHILIPPSBURG'}]}}
@@ -148,7 +152,7 @@ function buildLevel(){
  function gen(x0,x1){
   let x=x0;
   while(x<x1){
-   const d=SEC===3?.2+.8*x/FLAG:SEC===1?.1+.75*x/FLAG:x/FLAG,r=rd(),nn=Math.min(3,1+(rd()*(1+d*2.2)|0));
+   const d=SEC>=4?.3+.7*x/FLAG:SEC===3?.2+.8*x/FLAG:SEC===1?.1+.75*x/FLAG:x/FLAG,r=rd(),nn=Math.min(3,1+(rd()*(1+d*2.2)|0));
    if(r<.3){const n=2+(rd()*3|0);let cx=x;for(let i=0;i<n;i++){const w=30+(rd()*20|0),y=128+(rd()*22|0);plats.push({x:cx,y,w,t:'rock'});cx+=w+22+(rd()*(20+d*28)|0)}x=cx+30}
    else if(r<.5){const w=70+(rd()*60|0),y=132+(rd()*12|0),pl={x,y,w,t:'bank'};plats.push(pl);if(rd()<.55)trees.push({x:x+w*.5,y});if(rd()<.35+d*.5)LA.push({pl,x:x+12});x+=w+50}
    else if(r<.62&&d>.1&&x+nn*74+38+70<x1){const n=nn,wd=n*74+38;gaps.push({a:x,b:x+wd});let cx=x+38;for(let i=0;i<n;i++){plats.push({x:cx,y:130+(rd()*20|0),w:36,t:'rock'});cx+=74}x+=wd+70}
@@ -181,8 +185,8 @@ function buildLevel(){
  for(let i=0;i<8;i++){let xx=1200+i*1600;while(ig(xx,10))xx+=20;BU.push({x:xx,y:118})}
  for(let x=140;x<FLAG-60;x+=100){if(ig(x,0)){continue}const pl=plats.find(q=>x>=q.x&&x<=q.x+q.w);CO.push({x,y:pl?pl.y-22:126,o:x})}
  for(const q of plats)if(gaps.some(g=>q.x>=g.a&&q.x<g.b))CO.push({x:q.x+q.w/2,y:q.y-22,o:q.x});
- if(HAS_FALLS)BG.push({x:300,k:'village',s:7},{x:9380,k:'village',s:9},{x:9660,k:'church',s:3});else BG.push({x:300,k:SEC===3?'aue':'forest',s:7});
- for(let x=700;x<FLAG;x+=300+(rd()*350|0)){if(HAS_FALLS&&Math.abs(x-9450)<500)continue;const k=rd();BG.push({x,k:SEC===3?(k<.2?'village':k<.85?'aue':k<.93?'vine':'church'):SEC===1?(k<.3?'village':k<.9?'forest':'church'):(k<.45?'village':k<.7?'forest':k<.85?'vine':'church'),s:(rd()*1e6)|0})}
+ if(HAS_FALLS)BG.push({x:300,k:'village',s:7},{x:9380,k:'village',s:9},{x:9660,k:'church',s:3});else BG.push({x:300,k:SEC===3?'aue':SEC===4?'vine':SEC===5?'weide':'forest',s:7});
+ for(let x=700;x<FLAG;x+=300+(rd()*350|0)){if(HAS_FALLS&&Math.abs(x-9450)<500)continue;const k=rd();BG.push({x,k:SEC===5?(k<.3?'village':'weide'):SEC===4?(k<.2?'village':k<.75?'vine':k<.9?'forest':'church'):SEC===3?(k<.2?'village':k<.85?'aue':k<.93?'vine':'church'):SEC===1?(k<.3?'village':k<.9?'forest':'church'):(k<.45?'village':k<.7?'forest':k<.85?'vine':'church'),s:(rd()*1e6)|0})}
 }
 const STR={
 en:{lives:'LIVES',time:'TIME = WATER',fish:'FISH',flies:'FLIES',shade:'SHADE: COOL',boost:'BOOST!',title:'HIGH RHINE · 2018',sub:'SCHAFFHAUSEN · RHINE FALLS',cloud:'THE CLOUD SAYS · 2018',dry:'THE RIVER DRIED UP!',swept:'SWEPT AWAY!',left:'Lives left: ',over:'GAME OVER',over2:'The river ran out of water for the Water Strider.',retry:'Tap or press any key to continue from the last checkpoint',done:'SECTION 1 COMPLETE',done2:'High Rhine, 2018',caught:'Fish caught: ',of:' of 6',flies2:'Flies: ',next:'Next stop: the Upper Rhine (coming soon)',again:'Tap or press any key to play again',munot:'MUNOT',laufen:'SCHLOSS LAUFEN',falls:'RHINE FALLS',sea:'NORTH SEA',cp:'CHECKPOINT SAVED',oneup:'EXTRA LIFE!',ouch:'-1 LIFE',source:'Source:',hintkey:'TAP OR PRESS ANY KEY',
@@ -245,7 +249,19 @@ Object.assign(STR.de,{title0:'ALPENRHEIN · 2018',sub0:'HINTERRHEIN · VIA MALA 
  m_start0:'Der Rhein beginnt in den Schweizer Alpen. Hier ist das Wasser kalt und schnell, gespeist von Gletschern.',m_fish0:'Bachforellen und Äschen lieben kaltes, schnelles Wasser. Warme Sommer machen ihnen das Leben schwer.',m_hydro:'Wasserkraftwerke in den Alpen können plötzlich Wasser ablassen. Dann steigt der Fluss innerhalb von Minuten.',m_gorge:'Die Via-Mala-Schlucht: Der junge Rhein schneidet sich durch steilen Fels.',m_chur:'Chur ist eine der ältesten Städte der Schweiz. Unterhalb öffnet sich das Tal.',m_castle:'Schloss Vaduz blickt auf das weite Rheintal.',m_lake:'Der Bodensee: Der Rhein mündet mit Alpen-Schmelzwasser hinein.'});
 Object.assign(STR.es,{title0:'RIN ALPINO · 2018',sub0:'HINTERRHEIN · VIA MALA · COIRA',goal1:'AL ALTO RIN',goal2:'AL RIN SUPERIOR',goal3:'AL RIN MEDIO',ev_surge:'¡LA CENTRAL SUELTA AGUA! ¡El río crece!',
  m_start0:'El Rin nace en los Alpes suizos. Aquí el agua es fría y rápida, alimentada por glaciares.',m_fish0:'A las truchas y los tímalos les encanta el agua fría y rápida. Los veranos cálidos se lo ponen difícil.',m_hydro:'Las centrales hidroeléctricas de los Alpes pueden soltar agua de repente. Entonces el río sube en minutos.',m_gorge:'La garganta de Via Mala: el joven Rin corta la roca escarpada.',m_chur:'Coira es una de las ciudades más antiguas de Suiza. Más abajo el valle se abre.',m_castle:'El castillo de Vaduz mira el amplio valle del Rin.',m_lake:'El lago de Constanza: el Rin desemboca en él con agua de deshielo alpino.'});
-const MK=[[75.5,72],[52,75],[57,40.5]];
+Object.assign(STR.en,{title3:'MIDDLE RHINE · 2018',sub3:'LORELEY · KAUB · VINEYARDS',title4:'LOWER RHINE · 2018',sub4:'COLOGNE · DUISBURG · ROTTERDAM',goal4:'TO THE LOWER RHINE',
+ m_start3:'At Koblenz the Rhine stayed above 25 °C for 31 days in a row in 2018.',m_fish3:'Ship waves and low water make life hard for fish in the narrow gorge.',m_lor:'The Loreley rock rises above the narrowest part of the Rhine gorge. At low water, big ships struggle here.',m_pfalz:'Pfalzgrafenstein castle sits on a rock in the river. It was built as a toll station for ships.',m_vine:'Vineyards cover the steep slopes. In hot dry summers the grapes ripen early.',m_low4:'In October 2018 cargo ships on the Middle Rhine could load only about 20 % of their usual cargo.',
+ m_start4:'The Lower Rhine flows through one of Europe\'s biggest industrial regions. In 2018 low water hit shipping hard.',m_fish4:'The Rhine delta is a nursery for fish, but dams, ships and pollution make it hard for them.',m_dom:'Cologne Cathedral has stood above the river for centuries. Cologne is one of the biggest cities on the Rhine.',m_duis:'Duisburg has the largest inland port in the world. Thousands of ships load coal, steel and containers.',m_delta:'In the Netherlands the Rhine splits into Waal, Lek and IJssel. Flat farmland, cows and windmills line the banks.',m_rot:'Rotterdam is the biggest seaport in Europe. The sea is close! Keep going!',
+ arrive:'YOU REACHED THE NORTH SEA!',arrive2:'The whole journey of 2018 is done.',arrive3:'Next: Level 2, the year 2026 (coming soon)'});
+Object.assign(STR.de,{title3:'MITTELRHEIN · 2018',sub3:'LORELEY · KAUB · WEINBERGE',title4:'NIEDERRHEIN · 2018',sub4:'KÖLN · DUISBURG · ROTTERDAM',goal4:'ZUM NIEDERRHEIN',
+ m_start3:'Bei Koblenz blieb der Rhein 2018 an 31 Tagen in Folge über 25 °C.',m_fish3:'Wellen der Schiffe und Niedrigwasser machen den Fischen in der engen Schlucht das Leben schwer.',m_lor:'Der Loreley-Felsen ragt über der engsten Stelle des Rheintals auf. Bei Niedrigwasser haben große Schiffe hier Mühe.',m_pfalz:'Burg Pfalzgrafenstein steht auf einem Felsen im Fluss. Sie wurde als Zollstation für Schiffe gebaut.',m_vine:'Weinberge bedecken die steilen Hänge. In heißen, trockenen Sommern reifen die Trauben früh.',m_low4:'Im Oktober 2018 konnten Frachtschiffe auf dem Mittelrhein nur etwa 20 % ihrer üblichen Ladung laden.',
+ m_start4:'Der Niederrhein fließt durch eine der größten Industrieregionen Europas. 2018 traf Niedrigwasser die Schifffahrt hart.',m_fish4:'Das Rheindelta ist eine Kinderstube für Fische, aber Wehre, Schiffe und Verschmutzung machen es ihnen schwer.',m_dom:'Der Kölner Dom steht seit Jahrhunderten über dem Fluss. Köln ist eine der größten Städte am Rhein.',m_duis:'Duisburg hat den größten Binnenhafen der Welt. Tausende Schiffe laden Kohle, Stahl und Container.',m_delta:'In den Niederlanden teilt sich der Rhein in Waal, Lek und IJssel. Flaches Weideland, Kühe und Windmühlen säumen die Ufer.',m_rot:'Rotterdam ist der größte Seehafen Europas. Das Meer ist nah! Weiter so!',
+ arrive:'DU HAST DIE NORDSEE ERREICHT!',arrive2:'Die ganze Reise von 2018 ist geschafft.',arrive3:'Als Nächstes: Level 2, das Jahr 2026 (bald)'});
+Object.assign(STR.es,{title3:'RIN MEDIO · 2018',sub3:'LORELEY · KAUB · VIÑEDOS',title4:'RIN INFERIOR · 2018',sub4:'COLONIA · DUISBURG · ROTTERDAM',goal4:'AL RIN INFERIOR',
+ m_start3:'En Coblenza el Rin se mantuvo por encima de 25 °C durante 31 días seguidos en 2018.',m_fish3:'Las olas de los barcos y el agua baja dificultan la vida de los peces en la garganta estrecha.',m_lor:'La roca de Loreley se alza sobre la parte más estrecha de la garganta del Rin. Con poca agua, los barcos grandes tienen problemas aquí.',m_pfalz:'El castillo de Pfalzgrafenstein se alza sobre una roca en el río. Se construyó como puesto de peaje para barcos.',m_vine:'Los viñedos cubren las laderas empinadas. En veranos calurosos y secos las uvas maduran pronto.',m_low4:'En octubre de 2018 los buques de carga del Rin Medio solo podían cargar cerca del 20 % de su carga habitual.',
+ m_start4:'El Rin Inferior atraviesa una de las mayores regiones industriales de Europa. En 2018 el agua baja golpeó con fuerza a la navegación.',m_fish4:'El delta del Rin es una guardería para peces, pero las presas, los barcos y la contaminación se lo ponen difícil.',m_dom:'La catedral de Colonia se alza sobre el río desde hace siglos. Colonia es una de las mayores ciudades del Rin.',m_duis:'Duisburg tiene el mayor puerto fluvial del mundo. Miles de barcos cargan carbón, acero y contenedores.',m_delta:'En los Países Bajos el Rin se divide en Waal, Lek e IJssel. Praderas llanas, vacas y molinos bordean las orillas.',m_rot:'Róterdam es el mayor puerto marítimo de Europa. ¡El mar está cerca! ¡Sigue!',
+ arrive:'¡LLEGASTE AL MAR DEL NORTE!',arrive2:'Todo el viaje de 2018 está completo.',arrive3:'Siguiente: nivel 2, el año 2026 (pronto)'});
+const MK=[[75.5,72],[52,75],[57,40.5],[45,29.6],[14,12.8]];
 const ST={
 en:{clear:n=>'SECTION '+n+' CLEAR!',names:['ALPINE RHINE · 2018','HIGH RHINE · 2018','UPPER RHINE · 2018'],here:'YOU ARE HERE',what:'WHAT HAPPENED',chg:'WHAT CHANGED IN 2018',next:'WHERE YOU GO NEXT',stat:(f,l)=>'Fish caught: '+f+' of 6 · Flies: '+l,cont:'CONTINUE',tapb:'Tap a bar for details.',real:'REAL DATA',
  s:[{cloud:'You made it to Lake Constance! Swiss glaciers have lost about a quarter of their ice volume since 2015. In summer they feed the Rhine with cold water.',chg:['Swiss glaciers lost about 25 % of their ice volume since 2015.','2022 was a record: 5.9 % of the ice melted in one year.','Less meltwater means a warmer, lower river in late summer.'],nx:'The High Rhine: from Lake Constance to Basel. Munot fortress, the Rhine Falls and Laufen Castle.',ct:'Swiss glacier ice lost per year',cs:'in % of the ice volume',src:'Source: GLAMOS / Swiss Academy of Sciences 2023 to 2025',max:6,rows:[['AVG',1.9,'1.9 %','Average 2010 to 2020: 1.9 % of the ice volume lost per year.'],['2022',5.9,'5.9 %','2022: a record loss of 5.9 % in one year.'],['2023',4.4,'4.4 %','2023: 4.4 % lost in one year.'],['2024',2.4,'2.4 %','2024: 2.4 % lost in one year.'],['2025',3.0,'3.0 %','2025: 3.0 % lost in one year.']]},
@@ -259,6 +275,13 @@ es:{clear:n=>'¡SECCIÓN '+n+' COMPLETADA!',names:['RIN ALPINO · 2018','ALTO RI
  s:[{cloud:'¡Llegaste al lago de Constanza! Los glaciares suizos han perdido cerca de una cuarta parte de su hielo desde 2015. En verano alimentan el Rin con agua fría.',chg:['Los glaciares suizos perdieron cerca del 25 % de su hielo desde 2015.','2022 fue un récord: se derritió el 5,9 % del hielo en un año.','Menos agua de deshielo significa un río más cálido y bajo a finales del verano.'],nx:'El Alto Rin: del lago de Constanza a Basilea. La fortaleza Munot, las Cataratas del Rin y el castillo de Laufen.',ct:'Hielo glaciar suizo perdido por año',cs:'en % del volumen de hielo',src:'Fuente: GLAMOS / Academia Suiza de Ciencias 2023 a 2025',max:6,rows:[['PROM',1.9,'1,9 %','Promedio 2010 a 2020: se perdió el 1,9 % del hielo por año.'],['2022',5.9,'5,9 %','2022: pérdida récord del 5,9 % en un año.'],['2023',4.4,'4,4 %','2023: se perdió el 4,4 % en un año.'],['2024',2.4,'2,4 %','2024: se perdió el 2,4 % en un año.'],['2025',3.0,'3,0 %','2025: se perdió el 3,0 % en un año.']]},
  {cloud:'¡Sobreviviste a las Cataratas del Rin! En el verano de 2018 el Alto Rin alcanzó los 27 °C, y cerca de Schaffhausen murieron los tímalos.',chg:['El agua alcanzó los 27 °C cerca de Schaffhausen.','Los tímalos murieron porque el agua estaba demasiado caliente.','En Basilea el caudal semanal más bajo fue un mínimo raro, esperado una vez cada 15 años.'],nx:'El Rin Superior: amplias llanuras con cigüeñas y castores, y muchas centrales eléctricas en las orillas.',ct:'Temperatura del agua',cs:'en °C, verano de 2018',src:'Fuente: informe 263 de la ICPR',max:30,rows:[['LÍMITE',25,'25 °C','Valor guía de la ICPR: el agua del Rin debería quedar por debajo de 25 °C.'],['2018',27,'27 °C','Alto Rin, verano de 2018: hasta 27 °C. Murieron tímalos cerca de Schaffhausen.']]},
  {cloud:'¡Cruzaste las cálidas llanuras! En Basilea el Rin se ha calentado cerca de 0,4 °C por década desde 1978. Hacia 2100 podría superar los 25 °C casi 50 días al año.',chg:['En Worms el agua se mantuvo por encima de 25 °C casi a diario, de mediados de julio a finales de agosto.','Las centrales de Fessenheim, Philippsburg y Karlsruhe tuvieron que reducir su producción.','En Maxau el caudal bajó a 448 m³/s, un mínimo que ocurre cada 15 años.'],nx:'El Rin Medio: el estrecho valle de Loreley. Con poca agua, los barcos tienen que esperar en Kaub.',ct:'Agua del Rin más cálida',cs:'que en 1990 a 2010, emisiones altas',src:'Fuente: comunicado de la ICPR, estudio BfG / Deltares 2025',max:5,rows:[['2018',[0,0],'you','Hoy: aquí estás tú.'],['2050',[1.1,1.8],'+1,1 a 1,8 °C','2050: más cálida que en 1990 a 2010 en 1,1 a 1,8 °C.'],['2100',[2.9,4.2],'+2,9 a 4,2 °C','2100: más cálida que en 1990 a 2010 en 2,9 a 4,2 °C.']]}]}};
+ST.en.names.push('MIDDLE RHINE · 2018','LOWER RHINE · 2018');ST.de.names.push('MITTELRHEIN · 2018','NIEDERRHEIN · 2018');ST.es.names.push('RIN MEDIO · 2018','RIN INFERIOR · 2018');
+ST.en.s.push({cloud:'You passed the Loreley! In October 2018 the Rhine was so low that cargo ships on the Middle Rhine could only load about 20 % of their usual cargo.',chg:['Cargo ships carried only about 20 % of their usual load in October.','At Koblenz the water stayed above 25 °C for 31 days in a row.','The narrow gorge became risky for big ships at low water.'],nx:'The Lower Rhine: Cologne, the Ruhr industry, Europe\'s biggest ports and then the North Sea.',ct:'Ship loading, October 2018',cs:'in % of a full load',src:'Source: ICPR report 263',max:100,rows:[['FULL',100,'100 %','A normal full load of a cargo ship.'],['OCT',20,'20 %','October 2018: ships could load only about 20 % on the Middle Rhine.']]},
+ {cloud:'You made it to the North Sea after about 1,230 km! In 2018 the whole river suffered from record heat and very low water.',chg:['The Rhine stayed above 25 °C for weeks between Worms and Koblenz.','Power plants had to cut output because the river was too warm.','Shipping was cut back sharply in autumn because of low water.'],nx:'Next: Level 2, the year 2026 (coming soon).',ct:'Lowest weekly flow in 2018',cs:'in m³ per second, rare lows',src:'Source: ICPR report 263',max:500,rows:[['BASEL',391.8,'392','Basel: 391.8 m³/s, a low expected about once in 15 years.'],['MAXAU',447.7,'448','Maxau: 447.7 m³/s, a low expected about once in 15 years.'],['WORMS',443.6,'444','Worms: 443.6 m³/s, a low expected about once in 40 years.']]});
+ST.de.s.push({cloud:'Du hast die Loreley passiert! Im Oktober 2018 führte der Rhein so wenig Wasser, dass Frachtschiffe auf dem Mittelrhein nur etwa 20 % ihrer üblichen Ladung laden konnten.',chg:['Frachtschiffe fuhren im Oktober nur mit etwa 20 % der üblichen Ladung.','Bei Koblenz blieb das Wasser an 31 Tagen in Folge über 25 °C.','Die enge Schlucht wurde bei Niedrigwasser für große Schiffe riskant.'],nx:'Der Niederrhein: Köln, die Ruhr-Industrie, Europas größte Häfen und dann die Nordsee.',ct:'Schiffsladung, Oktober 2018',cs:'in % einer vollen Ladung',src:'Quelle: IKSR Bericht 263',max:100,rows:[['VOLL',100,'100 %','Eine normale volle Ladung eines Frachtschiffs.'],['OKT',20,'20 %','Oktober 2018: Schiffe konnten auf dem Mittelrhein nur etwa 20 % laden.']]},
+ {cloud:'Du hast nach etwa 1.230 km die Nordsee erreicht! Im Jahr 2018 litt der ganze Fluss unter Rekordhitze und sehr niedrigem Wasser.',chg:['Der Rhein blieb zwischen Worms und Koblenz wochenlang über 25 °C.','Kraftwerke mussten ihre Leistung drosseln, weil der Fluss zu warm war.','Die Schifffahrt wurde im Herbst wegen Niedrigwasser stark eingeschränkt.'],nx:'Als Nächstes: Level 2, das Jahr 2026 (bald).',ct:'Niedrigster Wochenabfluss 2018',cs:'in m³ pro Sekunde, seltene Tiefstände',src:'Quelle: IKSR Bericht 263',max:500,rows:[['BASEL',391.8,'392','Basel: 391,8 m³/s, ein Tief, das nur etwa alle 15 Jahre erwartet wird.'],['MAXAU',447.7,'448','Maxau: 447,7 m³/s, ein Tief, das nur etwa alle 15 Jahre erwartet wird.'],['WORMS',443.6,'444','Worms: 443,6 m³/s, ein Tief, das nur etwa alle 40 Jahre erwartet wird.']]});
+ST.es.s.push({cloud:'¡Pasaste la Loreley! En octubre de 2018 el Rin bajó tanto que los buques de carga del Rin Medio solo podían cargar cerca del 20 % de su carga habitual.',chg:['Los buques cargaron solo cerca del 20 % de lo habitual en octubre.','En Coblenza el agua se mantuvo por encima de 25 °C durante 31 días seguidos.','La garganta estrecha se volvió arriesgada para los barcos grandes con agua baja.'],nx:'El Rin Inferior: Colonia, la industria del Ruhr, los mayores puertos de Europa y luego el Mar del Norte.',ct:'Carga de los barcos, octubre de 2018',cs:'en % de una carga completa',src:'Fuente: informe 263 de la ICPR',max:100,rows:[['LLENO',100,'100 %','Una carga completa normal de un buque.'],['OCT',20,'20 %','Octubre de 2018: los barcos solo podían cargar cerca del 20 % en el Rin Medio.']]},
+ {cloud:'¡Llegaste al Mar del Norte tras unos 1.230 km! En 2018 todo el río sufrió calor récord y agua muy baja.',chg:['El Rin se mantuvo por encima de 25 °C durante semanas entre Worms y Coblenza.','Las centrales tuvieron que reducir su producción porque el río estaba demasiado caliente.','La navegación se redujo mucho en otoño por el agua baja.'],nx:'Siguiente: nivel 2, el año 2026 (pronto).',ct:'Caudal semanal más bajo en 2018',cs:'en m³ por segundo, mínimos raros',src:'Fuente: informe 263 de la ICPR',max:500,rows:[['BASEL',391.8,'392','Basilea: 391,8 m³/s, un mínimo que se espera una vez cada 15 años.'],['MAXAU',447.7,'448','Maxau: 447,7 m³/s, un mínimo que se espera una vez cada 15 años.'],['WORMS',443.6,'444','Worms: 443,6 m³/s, un mínimo que se espera una vez cada 40 años.']]});
 function renderStory(n){
  const b=ST[LANG],d=b.s[n-1],el=document.getElementById('brief'),mk=MK[n-1];
  let h='<div class="wrap"><h1>'+b.clear(n)+'</h1><div class="sub">'+b.names[n-1]+'</div><div class="grid"><div class="panel"><div class="ph">'+b.here+'</div><div class="pb" style="padding:8px"><div style="position:relative;max-width:440px;margin:0 auto"><img src="rhine_map.png" alt="" style="width:100%;display:block;image-rendering:pixelated"><div class="mk" style="position:absolute;left:'+mk[0]+'%;top:'+mk[1]+'%;width:0;height:0"><span class="ring"></span><img src="sprite_g3.png" alt="" style="position:absolute;width:44px;left:-22px;top:-34px;image-rendering:pixelated"></div></div></div></div>';
@@ -277,7 +300,7 @@ function die(k){sfx('die');lives=0;flash=20;overWhy=k;state='over'}
 let LANG='en',langSel=0,flies=0,ckT=0,pop=null,oneT=0,coins=[];
 const tr=k=>(STR[LANG]&&STR[LANG][k])||STR.en[k]||k;
 function pickLang(i){LANG=['en','de','es'][i];document.documentElement.lang=LANG;document.getElementById('hint').textContent=tr('hintkey');state='brief';renderBrief();lock=20}
-function nextSection(){if(lock>0||state!=='story')return;document.getElementById('brief').style.display='none';lock=20;if(SEC<3){setSection(SEC+1);buildLevel();newGame(true)}else state='done'}
+function nextSection(){if(lock>0||state!=='story')return;document.getElementById('brief').style.display='none';lock=20;if(SEC<5){setSection(SEC+1);buildLevel();newGame(true)}else state='done'}
 function startGame(){if(lock>0)return;document.getElementById('brief').style.display='none';lock=20;newGame()}
 function heart(x,y){const c='#ff2a55';R(x+1,y,2,1,c);R(x+4,y,2,1,c);R(x,y+1,7,2,c);R(x+1,y+3,5,1,c);R(x+2,y+4,3,1,c);R(x+3,y+5,1,1,c);R(x+1,y+1,1,1,'#ff9ab0')}
 let P,fish,trout,swifts,larvae,bathers,bugs,drops,water,lives,boost,t,cam,state,cp,inv,msg,queue,said,coyote,jHeld,respT,temp,caught,restFx,shade,flash;
@@ -293,7 +316,7 @@ function reset(full){
 }
 function endEv(){vortHits=0;EV={type:null,t:0,w:0};nextEv=2400+(Math.random()*1800|0)}
 function spawn(){floodRise=0;ovh=0;vortHits=0;SH=null;HT=0;VX=[];spinT=0;SHIPS.forEach((h,i)=>{if(h.x>cp)shipDone[i]=false});SURGES.forEach((h,i)=>{if(h.x>cp)surgeDone[i]=false});HEATS.forEach((h,i)=>{if(h.x>cp)heatDone[i]=false});P={x:cp,y:floorY(),vx:0,vy:0,face:1,ground:true};inv=90;boost=0;coyote=0;jHeld=false;water=Math.max(water,55);endEv();nextEv=1800+(Math.random()*1800|0)}
-function newGame(keep){const fl=flies;reset(true);if(keep)flies=fl;t=0;cam=0;queue=[];msg=null;restFx=0;shade=false;flash=0;temp=SEC===1?9:22;rainA=0;floodRise=0;oilA=0;banner=null;cloudV=0;spawn();state='play';say(['start0','start','start2'][SEC-1],SEC===1?'':'ICPR report 263');if(SEC===1)say('hint')}
+function newGame(keep){const fl=flies;reset(true);if(keep)flies=fl;t=0;cam=0;queue=[];msg=null;restFx=0;shade=false;flash=0;temp=SEC===1?9:22;rainA=0;floodRise=0;oilA=0;banner=null;cloudV=0;spawn();state='play';say(['start0','start','start2','start3','start4'][SEC-1],SEC===1?'':'ICPR report 263');if(SEC===1)say('hint')}
 function say(k,src){queue.push({k,src:src||'',t:330})}
 
 function makeRed(){const c=document.createElement('canvas');c.width=50;c.height=40;const x=c.getContext('2d');x.drawImage(img.sprite,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='#ff1a0a';x.fillRect(0,0,50,40);spriteRed=c}
@@ -317,8 +340,9 @@ let respWhy='';
 function leap(o,period,dur,amp,hx){const ph=(t+o)%period;if(ph>=dur)return null;const u=ph/dur;return{x:hx+(u-.5)*40,y:floorY()+3-Math.sin(Math.PI*u)*amp,u,ph}}
 function startEvent(force){
  const r=force?({rain:.1,flood:.5,oil:.9})[force]:Math.random(),allowOil=P.x>1500||force;
- if(r<.4){EV={type:'rain',t:0,w:0};banner={k:'ev_rain',t:200};sfx('thunder')}
- else if(r<(allowOil?.75:1)){EV={type:'flood',t:0,w:200};(banner={k:'ev_floodw',t:200},sfx('siren'))}
+ const RW=SEC>=4?[.3,.85]:SEC>=2?[.25,.55]:[.4,.75];
+ if(r<RW[0]){EV={type:'rain',t:0,w:0};banner={k:'ev_rain',t:200};sfx('thunder')}
+ else if(r<(allowOil?RW[1]:1)){EV={type:'flood',t:0,w:200};(banner={k:'ev_floodw',t:200},sfx('siren'))}
  else{EV={type:'oil',t:0,w:0};(banner={k:'ev_ship',t:200},sfx('horn'))}
 }
 
@@ -383,7 +407,7 @@ function update(){
  let rest=false;if(P.ground&&Math.abs(P.vx)<.3&&!J)for(const p of pads)if(Math.abs(P.x-p)<16&&P.y>=fy-1)rest=true;
  for(const b of BEAV)if(P.ground&&Math.abs(P.vx)<.3&&!J&&P.x>b+10&&P.x<b+110&&Math.abs(P.y-140)<1.5)rest=true;
  if(rest){water=Math.min(100,water+.1);restFx++}else restFx=0;
- if(!shade&&!rest)water-=100/(300*60)*(1+.5*P.x/FLAG)*(1+4*heatA);
+ if(!shade&&!rest)water-=100/(300*60)*(1+.5*P.x/FLAG)*(1+4*heatA)*(SEC>=4?1.15:1);
  if(water<=0){water=0;lose('dry');return}
  if((heatA>.5||(inPl&&P.y>=fy-3&&!inGap(P.x)))&&!shade&&!rest)ovh=Math.min(1,ovh+(inPl?1/300:1/420));else ovh=Math.max(0,ovh-1/120);
  if(ovh>=1){die('over_heat');return}
@@ -396,6 +420,7 @@ function update(){
   if(!said.muns&&P.x>LM[1].x-150){said.muns=1;say('muns')}
   if(!said.bv&&P.x>BEAV[0]-120){said.bv=1;say('bv')}
   if(!said.low&&P.x>9150){said.low=1;say('low','ICPR report 263')}}
+ else if(SEC>=4){LMSAY.forEach((k,i)=>{if(k&&!said['lm'+i]&&P.x>LM[i].x-150){said['lm'+i]=1;say(k)}});if(SEC===4&&!said.low4&&P.x>9000){said.low4=1;say('low4','ICPR report 263')}}
  else{if(!said.gorge&&P.x>LM[0].x-150){said.gorge=1;say('gorge')}
   if(!said.chur&&P.x>LM[1].x-150){said.chur=1;say('chur')}
   if(!said.castle&&P.x>LM[2].x-150){said.castle=1;say('castle')}
@@ -406,7 +431,7 @@ function update(){
  cloudV=Math.max(0,Math.min(1,cloudV+((msg&&still)?.12:-.12)));
  // pickups
  const px=P.x-8,py=P.y-13;
- for(const f of fish){if(f.got)continue;const l=leap(f.o,170,60,55,f.x);if(l&&hit(px,py,16,13,l.x-6,l.y-4,12,8)){f.got=true;caught++;sfx('fish');if(!said.fish){said.fish=1;say(['fish0','fish','fish2'][SEC-1],SEC===1?'':'ICPR report 263')}}}
+ for(const f of fish){if(f.got)continue;const l=leap(f.o,170,60,55,f.x);if(l&&hit(px,py,16,13,l.x-6,l.y-4,12,8)){f.got=true;caught++;sfx('fish');if(!said.fish){said.fish=1;say(['fish0','fish','fish2','fish3','fish4'][SEC-1],SEC===1?'':'ICPR report 263')}}}
  for(const d of drops)if(!d.got&&hit(px,py,16,13,d.x-6,d.y-8,12,12)){d.got=true;sfx('drop');water=Math.min(100,water+25);if(!said.glacier){said.glacier=1;say('glacier','GLAMOS, SCNAT')}}
  for(const c of coins)if(!c.got&&Math.abs(c.x-P.x)<20&&hit(px,py,16,13,c.x-6,c.y-6,12,12)){c.got=true;flies++;sfx('fly');if(flies%20===0){lives=Math.min(5,lives+1);oneT=120;sfx('oneup')}}
  for(const b of bugs)if(!b.got&&hit(px,py,16,13,b.x-6,b.y-6+Math.sin((t+b.o)*.08)*4,12,10)){b.got=true;boost=300;sfx('boost')}
@@ -444,6 +469,10 @@ function drawBG(it,sx,fy){
  }else if(k==='forest'){
   hill(sx,fy+10,95,24,'#0d6e22','#0a5a1a');
   for(let i=0;i<12;i++){const tx=sx-70+i*12+(rn()*5|0),th=14+(rn()*8|0);for(let r=0;r<th;r+=3)R(tx-(th-r)/3,fy-14-th+r,(th-r)*2/3+2,3,i%2?'#0a5a1a':'#127a2a')}
+ }else if(k==='weide'){
+  hill(sx,fy+10,100,12,'#5ab04a','#449a38');
+  for(let i=0;i<4;i++){const cx=sx-60+i*28+(rn()*8|0);R(cx,fy-10,5,2,'#6a4a22');R(cx-1,fy-18,3,8,'#6a4a22');R(cx-6,fy-24,14,7,'#2a8a30');R(cx-4,fy-27,9,4,'#2a8a30')}
+  for(let i=0;i<3;i++){const cx=sx-40+i*34+(rn()*10|0);R(cx,fy-9,10,5,'#fff');R(cx+2,fy-9,3,3,'#222');R(cx+7,fy-9,3,5,'#f4c0c0');R(cx+1,fy-4,1,3,'#fff');R(cx+8,fy-4,1,3,'#fff')}
  }else if(k==='aue'){
   hill(sx,fy+10,95,26,'#2a9a38','#1f7a2c');
   for(let i=0;i<9;i++){const tx=sx-74+i*17+(rn()*6|0),th=16+(rn()*10|0),c=i%2?'#1d7a2a':'#2f9a3c';R(tx-1,fy-14-(th>>2),3,th>>2,'#5a3a1a');R(tx-8,fy-14-th,17,th*.6,c);R(tx-5,fy-18-th,11,6,c);R(tx-3,fy-14-th+3,3,2,'#6ac060')}
@@ -455,6 +484,14 @@ function drawBG(it,sx,fy){
 }
 function drawLM(m,sx,fy){
  const k=m.k;let lab=m.n;
+ if(k==='loreley'){hill(sx,fy+10,120,40,'#2a7a3a','#1f5a2c');R(sx-30,34,70,90,'#4a4a58');R(sx-30,34,10,90,'#6a6a78');R(sx+30,34,10,90,'#2e2e3a');for(let i=0;i<5;i++)R(sx-20+i*12,40+i*6,6,2,'#6a6a78');R(sx-20,28,50,8,'#4a4a58');R(sx-8,22,20,8,'#4a4a58');R(sx+2,8,4,12,'#f4b08a');R(sx,12,8,10,'#e8c040');R(sx+4,6,6,3,'#e8c040');R(sx-60,70,30,52,'#3a3a48');R(sx+50,80,30,42,'#3a3a48')}
+ else if(k==='pfalz'){hill(sx,fy+10,100,30,'#2a7a3a','#1f5a2c');R(sx-36,100,72,24,'#7a7a88');R(sx-30,70,60,34,'#f2ecdc');R(sx-30,70,60,3,'#8a8a96');for(let r=0;r<8;r++)R(sx-30+r*2,60+(7-r)*0+r*0,60-r*4,2,'#c0392b');for(let r=0;r<10;r+=2)R(sx-30+r*3,64-r,60-r*6,2,'#c0392b');R(sx-8,78,6,8,'#3a5a8a');R(sx+8,78,6,8,'#3a5a8a');R(sx-1,40,2,22,'#333');R(sx+1,40,9,5,'#e0103c');R(sx-24,52,8,18,'#f2ecdc');R(sx+16,52,8,18,'#f2ecdc')}
+ else if(k==='dom'){hill(sx,fy+10,110,26,'#6a8a6a','#587858');R(sx-50,88,100,34,'#5a5a64');R(sx-48,90,96,30,'#7a7a86');for(let i=0;i<7;i++)R(sx-42+i*13,98,5,12,'#2a2a34');
+  for(const ox of[-32,12]){R(sx+ox,40,20,52,'#5a5a64');R(sx+ox+2,42,16,48,'#8a8a96');R(sx+ox+8,54,4,14,'#2a2a34');for(let i=0;i<40;i+=2){const w=Math.max(2,Math.round(16-i*16/40));R(sx+ox+10-w/2,40-i,w,2,'#7a7a86')}R(sx+ox+9,-2,2,6,'#5a5a64')}}
+ else if(k==='cranes'){R(sx-90,108,180,14,'#3a3a48');for(let i=0;i<4;i++){const cx=sx-70+i*46,sw=Math.sin(t*.01+i)*6;R(cx,48,4,62,i%2?'#e0302a':'#e8e8f0');R(cx-20,48,50,4,'#e8e8f0');R(cx-20+sw,52,2,18,'#444');R(cx-22+sw,70,6,6,'#e0a020')}
+  ['#e0a020','#2a7fd0','#20a060','#d04040','#e8e8f0'].forEach((c,i)=>R(sx-80+i*16,98,14,10,c));['#d04040','#e0a020','#2a7fd0'].forEach((c,i)=>R(sx-70+i*16,88,14,10,c))}
+ else if(k==='mill'){hill(sx,fy+10,110,22,'#5ab04a','#449a38');R(sx-14,56,28,64,'#f2e8d0');R(sx-14,56,4,64,'#c8b890');for(let r=0;r<8;r++)R(sx-16+r*2,50-r*0+0,32-r*4,2,'#8a3a1a');R(sx-4,100,8,20,'#5a3a1a');R(sx-8,70,5,8,'#4a6a8a');
+  const a=t*.03;for(let b=0;b<4;b++){const an=a+b*Math.PI/2;for(let j=3;j<40;j+=2)R(sx+Math.cos(an)*j-1,56+Math.sin(an)*j-1,3,3,'#e8e8f0')}R(sx-3,53,6,6,'#444')}
  if(k==='gorge'){hill(sx,fy+10,120,40,'#2a7a3a','#1f5a2c');R(sx-70,30,46,92,'#6a6a78');R(sx-70,30,6,92,'#8a8a98');R(sx-30,40,8,82,'#4a4a58');R(sx+24,24,50,98,'#6a6a78');R(sx+66,24,8,98,'#4a4a58');R(sx+24,24,6,98,'#8a8a98');for(let i=0;i<4;i++){R(sx-66+i*9,44+i*14,5,2,'#fff');R(sx+30+i*8,36+i*16,5,2,'#fff')}R(sx-24,90,48,3,'#9a6a3a');R(sx-24,93,3,29,'#7a5a3a');R(sx+21,93,3,29,'#7a5a3a')}
  else if(k==='town'){hill(sx,fy+10,115,36,'#3aa83a','#2a8a2a');
   const wl=['#f5e6c8','#f0d090','#e8a0a0','#fff'];for(let i=0;i<6;i++){const w=14+(i*5%7),h=12+(i*7%8);house(sx-58+i*16,fy-8,w,h,wl[i%4],i%2?'#8a3a1a':'#c0392b')}
@@ -639,7 +676,7 @@ function drawHUD(){
  if(ovh>.02){R(W/2-42,176,84,10,'#fff');R(W/2-40,178,80,6,'#3a0a0a');R(W/2-40,178,80*ovh,6,ovh>.7&&(t>>2)&1?'#fff':'#ff2a20');T(tr('overheat'),W/2,172,9,'#ff6a50','center')}
  if(vortHits>0&&EV.type==='flood')T(tr('whirl')+' '+vortHits+'/3',W/2,160,9,'#8fd0ff','center')
  if(boost>0)T(tr('boost'),W/2,172,10,'#ffd23c','center');
- if(t<240&&state==='play'){ctx.globalAlpha=t>200?(240-t)/40:1;T(tr(['title0','title','title2'][SEC-1]),8,100,16,'#ffb800');T(tr(['sub0','sub','sub2'][SEC-1]),8,114,10,'#fff');ctx.globalAlpha=1}
+ if(t<240&&state==='play'){ctx.globalAlpha=t>200?(240-t)/40:1;T(tr(['title0','title','title2','title3','title4'][SEC-1]),8,100,16,'#ffb800');T(tr(['sub0','sub','sub2','sub3','sub4'][SEC-1]),8,114,10,'#fff');ctx.globalAlpha=1}
  if(msg&&cloudV>0){
   const a=cloudV;ctx.globalAlpha=a;
   ctx.font='bold 11px "Courier New",monospace';
@@ -657,8 +694,9 @@ function drawHUD(){
 }
 
 function drawEnd(over){
- R(0,0,W,H,'#14142a');
+ R(0,0,W,H,over||SEC<5?'#14142a':'#1a66d8');
  if(over){T(tr('over'),W/2,80,26,'#ff5050','center');T(tr(overWhy),W/2,112,10,'#fff','center');T(tr('retry'),W/2,150,9,'#ffd23c','center')}
+ else if(SEC>=5){R(0,150,W,66,'#0f4fb0');for(let i=0;i<12;i++)R((i*37+t)%W,156+(i*11)%50,14,2,'#3c9cff');T(tr('arrive'),W/2,60,18,'#ffd23c','center');T(tr('arrive2'),W/2,84,11,'#fff','center');T(tr('caught')+caught+tr('of'),W/2,108,11,'#fff','center');T(tr('arrive3'),W/2,130,10,'#fff','center');T(tr('again'),W/2,206,10,'#ffd23c','center');R(W/2-6,64,0,0,'#fff');ctx.drawImage(img.sprite,W/2-25,148,50,40)}
  else{T(ST[LANG].clear(SEC),W/2,60,20,'#ffb800','center');T(ST[LANG].names[SEC-1],W/2,84,12,'#fff','center');
   T(tr('caught')+caught+tr('of'),W/2,106,12,'#3cb4ff','center');T(tr('flies2')+flies,W/2,124,12,'#9be000','center');T(tr('nextB'),W/2,146,10,'#fff','center');T(tr('again'),W/2,172,10,'#ffd23c','center')}
 }
