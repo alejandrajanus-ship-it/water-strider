@@ -15,6 +15,7 @@ body{display:flex;align-items:center;justify-content:center}
 .b{width:76px;height:76px;border-radius:16px;background:rgba(255,255,255,.2);border:3px solid rgba(255,255,255,.6);color:#fff;font:bold 30px "Courier New",monospace;display:flex;align-items:center;justify-content:center;touch-action:none}
 .b.on{background:rgba(255,210,60,.65)}
 @media (pointer:coarse){#pad{display:flex}}
+#snd{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,.2);border:3px solid rgba(255,255,255,.6);font-size:22px;z-index:7;cursor:pointer;touch-action:none;padding:0}
 #brief{position:fixed;inset:0;background:#1a1d33;overflow-y:auto;overflow-x:hidden;display:none;z-index:6;touch-action:pan-y;font-family:"Courier New",monospace;color:#1a1a1a;-webkit-overflow-scrolling:touch}
 #brief .wrap{max-width:1100px;margin:0 auto;padding:16px 14px 40px}
 #brief h1{margin:0;color:#ffb800;font-size:clamp(28px,6vw,56px);text-shadow:3px 3px #000}
@@ -56,6 +57,7 @@ body{display:flex;align-items:center;justify-content:center}
 <canvas id="c" width="384" height="216"></canvas>
 <div id="scr"><img id="scrimg" alt=""><div class="hint" id="hint">TAP OR PRESS ANY KEY</div></div>
 <div id="brief"></div>
+<button id="snd" aria-label="sound">🔊</button>
 <div id="pad"><div class="grp"><div class="b" data-k="L">&lt;</div><div class="b" data-k="R">&gt;</div></div><div class="grp"><div class="b" data-k="J">JUMP</div></div></div>
 <script>
 (()=>{
@@ -80,6 +82,50 @@ document.querySelectorAll('.b').forEach(b=>{const k=b.dataset.k;
  b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,off))});
 addEventListener('pointerdown',e=>{if(state==='lang'){const r=cv.getBoundingClientRect();const y=(e.clientY-r.top)/r.height*H;if(y>=84&&y<174)pickLang(Math.min(2,Math.floor((y-84)/30)));return}advance()});
 addEventListener('blur',()=>{keys.L=keys.R=keys.J=false});
+
+
+// ---------- sound ----------
+let AC=null,master=null,muted=false,nextT=0,mstep=0;
+function audioInit(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.55;master.connect(AC.destination)}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume()}
+function tone(f,d,type,v,slide,when){if(!AC||muted)return;const t0=AC.currentTime+(when||0),o=AC.createOscillator(),g=AC.createGain();o.type=type||'square';o.frequency.setValueAtTime(f,t0);if(slide)o.frequency.linearRampToValueAtTime(Math.max(20,f+slide),t0+d);
+ g.gain.setValueAtTime(v||.1,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g);g.connect(master);o.start(t0);o.stop(t0+d+.02)}
+function noise(d,v,freq,type){if(!AC||muted)return;const n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;
+ const src=AC.createBufferSource();src.buffer=b;const f=AC.createBiquadFilter();f.type=type||'lowpass';f.frequency.value=freq||800;const g=AC.createGain();g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+d);src.connect(f);f.connect(g);g.connect(master);src.start()}
+const mf=m=>440*Math.pow(2,(m-69)/12);
+function note(m,when,d,type,v){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=mf(m);g.gain.setValueAtTime(v,when);g.gain.exponentialRampToValueAtTime(.0001,when+d);o.connect(g);g.connect(master);o.start(when);o.stop(when+d+.02)}
+const SFX={
+ jump:()=>tone(320,.14,'square',.1,380),
+ fly:()=>{tone(988,.05,'square',.07);tone(1319,.1,'square',.07,0,.05)},
+ fish:()=>{tone(660,.08,'triangle',.15);tone(880,.08,'triangle',.15,0,.08);tone(1320,.14,'triangle',.15,0,.16)},
+ drop:()=>{tone(1200,.25,'sine',.15,-600);tone(1800,.15,'sine',.1,-400,.05)},
+ boost:()=>[392,523,659,784].forEach((f,i)=>tone(f,.09,'square',.09,0,i*.07)),
+ oneup:()=>[523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,.12,'square',.1,0,i*.09)),
+ cp:()=>{tone(523,.1,'square',.1);tone(659,.1,'square',.1,0,.1);tone(784,.25,'square',.1,0,.2)},
+ hurt:()=>tone(220,.25,'sawtooth',.14,-160),
+ die:()=>{tone(440,.6,'square',.13,-380);noise(.3,.1,900)},
+ stomp:()=>{tone(260,.12,'square',.12,-160);tone(520,.08,'square',.08,0,.05)},
+ thunder:()=>{noise(1.4,.4,300);noise(.5,.25,1200)},
+ siren:()=>{for(let i=0;i<4;i++)tone(i%2?420:620,.25,'sawtooth',.07,0,i*.28)},
+ horn:()=>{tone(110,1,'sawtooth',.13);tone(165,1,'sawtooth',.09)},
+ boom:()=>{noise(1.1,.45,220);tone(60,.9,'sine',.3,-30)},
+ heat:()=>tone(180,1.3,'sine',.1,140),
+ whoosh:()=>noise(.45,.22,900,'bandpass'),
+ win:()=>[523,659,784,1047,784,1047,1319,1568].forEach((f,i)=>tone(f,.16,'square',.1,0,i*.12))
+};
+function sfx(n){if(AC&&!muted&&SFX[n])SFX[n]()}
+const CALM={dt:.16,mel:[72,76,79,76,72,76,79,81,77,81,84,81,79,76,74,72],bass:[48,53,55,48]};
+const TENSE={dt:.115,mel:[69,72,76,72,69,72,76,77,74,77,81,77,76,72,71,69],bass:[45,50,52,45]};
+setInterval(()=>{if(!AC||muted||AC.state!=='running')return;
+ if(!(state==='play'||state==='resp')){nextT=0;return}
+ if(nextT<AC.currentTime)nextT=AC.currentTime+.05;
+ while(nextT<AC.currentTime+.25){const m=(EV.type||heatA>.3||SH)?TENSE:CALM,n=m.mel[mstep%16];
+  note(n,nextT,m.dt*.9,'square',.035);if(mstep%4===0)note(m.bass[(mstep/4|0)%4],nextT,m.dt*3.6,'triangle',.08);
+  nextT+=m.dt;mstep++}
+},80);
+{const b=document.getElementById('snd');const tg=()=>{muted=!muted;b.textContent=muted?'🔇':'🔊';if(!muted)audioInit()};
+ b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();audioInit();tg()});
+ addEventListener('keydown',e=>{if(e.code==='KeyM')tg()});
+ addEventListener('pointerdown',audioInit);addEventListener('keydown',audioInit)}
 
 // ---------- level data ----------
 let plats=[],gaps=[],pads=[],trees=[],TR=[],SW=[],LA=[],BA=[],FI=[],DR=[],BU=[],CO=[],BG=[];
@@ -174,7 +220,7 @@ Object.assign(STR.es,{ev_heat:'¡OLA DE CALOR! ¡Descansa a la sombra!',ev_ship2
 Object.assign(STR.en,{ev_ship2:'SHIP APPROACHING! Hide in the reeds or on a rock!',overheat:'OVERHEATING!',over_heat:'The Water Strider overheated.',over_vortex:'The whirlpools were too much for the Water Strider.',over_ship:'The ship ran over the Water Strider.',whirl:'WHIRLPOOL HITS'});
 Object.assign(STR.de,{ev_ship2:'SCHIFF NÄHERT SICH! Versteck dich im Schilf oder auf einem Felsen!',overheat:'ÜBERHITZUNG!',over_heat:'Der Wasserläufer ist überhitzt.',over_vortex:'Die Strudel waren zu viel für den Wasserläufer.',over_ship:'Das Schiff hat den Wasserläufer überfahren.',whirl:'STRUDEL-TREFFER'});
 Object.assign(STR.es,{ev_ship2:'¡SE ACERCA UN BARCO! ¡Escóndete entre los juncos o en una roca!',overheat:'¡SOBRECALENTAMIENTO!',over_heat:'El zapatero de agua se sobrecalentó.',over_vortex:'Los remolinos fueron demasiado para el zapatero de agua.',over_ship:'El barco arrolló al zapatero de agua.',whirl:'GOLPES DE REMOLINO'});
-function die(k){lives=0;flash=20;overWhy=k;state='over'}
+function die(k){sfx('die');lives=0;flash=20;overWhy=k;state='over'}
 let LANG='en',langSel=0,flies=0,ckT=0,pop=null,oneT=0,coins=[];
 const tr=k=>(STR[LANG]&&STR[LANG][k])||STR.en[k]||k;
 function pickLang(i){LANG=['en','de','es'][i];document.documentElement.lang=LANG;document.getElementById('hint').textContent=tr('hintkey');state='brief';renderBrief();lock=20}
@@ -208,17 +254,17 @@ function advance(){
 
 // ---------- update ----------
 function hit(a,b,c,d,e,f,g,h){return a<e+g&&a+c>e&&b<f+h&&b+d>f}
-function hurt(){if(inv>0)return;lives--;flash=10;pop={t:70,x:P.x,y:P.y};if(lives<=0){state='over';overWhy='over2';return}
+function hurt(){if(inv>0)return;sfx('hurt');lives--;flash=10;pop={t:70,x:P.x,y:P.y};if(lives<=0){state='over';overWhy='over2';return}
  inv=120;P.vy=-3.2;P.vx=-P.face*2.2;P.ground=false}
-function lose(reason){lives--;flash=10;if(lives<=0){state='over';overWhy='over2';return}
+function lose(reason){sfx('die');lives--;flash=10;if(lives<=0){state='over';overWhy='over2';return}
  state='resp';respT=70;respWhy=reason}
 let respWhy='';
 function leap(o,period,dur,amp,hx){const ph=(t+o)%period;if(ph>=dur)return null;const u=ph/dur;return{x:hx+(u-.5)*40,y:floorY()+3-Math.sin(Math.PI*u)*amp,u,ph}}
 function startEvent(force){
  const r=force?({rain:.1,flood:.5,oil:.9})[force]:Math.random(),allowOil=P.x>1500||force;
- if(r<.4){EV={type:'rain',t:0,w:0};banner={k:'ev_rain',t:200}}
- else if(r<(allowOil?.75:1)){EV={type:'flood',t:0,w:200};banner={k:'ev_floodw',t:200}}
- else{EV={type:'oil',t:0,w:0};banner={k:'ev_ship',t:200}}
+ if(r<.4){EV={type:'rain',t:0,w:0};banner={k:'ev_rain',t:200};sfx('thunder')}
+ else if(r<(allowOil?.75:1)){EV={type:'flood',t:0,w:200};(banner={k:'ev_floodw',t:200},sfx('siren'))}
+ else{EV={type:'oil',t:0,w:0};(banner={k:'ev_ship',t:200},sfx('horn'))}
 }
 
 function update(){
@@ -229,9 +275,9 @@ function update(){
  const L=keys.L,R2=keys.R,J=keys.J;
  // events
  if(EV.type===null){if(--nextEv<=0)startEvent()}
- else if(EV.type==='rain'){EV.t++;if(EV.t>1500){endEv();if(Math.random()<.5){EV={type:'flood',t:0,w:200};banner={k:'ev_floodw',t:200}}}}
+ else if(EV.type==='rain'){EV.t++;if(EV.t>1500){endEv();if(Math.random()<.5){EV={type:'flood',t:0,w:200};(banner={k:'ev_floodw',t:200},sfx('siren'))}}}
  else if(EV.type==='flood'){EV.t++;if(EV.t===EV.w)banner={k:'ev_flood',t:200};if(EV.t>EV.w+840)endEv()}
- else if(EV.type==='oil'){EV.t++;if(EV.t===200){banner={k:'ev_oil',t:240};flash=20}if(EV.t>200)oilA=Math.min(1,(EV.t-200)/240);if(EV.t>=540){state='oilover';return}}
+ else if(EV.type==='oil'){EV.t++;if(EV.t===200){banner={k:'ev_oil',t:240};flash=20;sfx('boom')}if(EV.t>200)oilA=Math.min(1,(EV.t-200)/240);if(EV.t>=540){state='oilover';return}}
  rainA+=((EV.type==='rain'?1:0)-rainA)*.02;
  const floodOn=EV.type==='flood'&&EV.t>EV.w&&EV.t<=EV.w+840;
  floodRise+=((floodOn?16:0)-floodRise)*.02;
@@ -243,7 +289,7 @@ function update(){
  if(!L&&!R2)P.vx*=P.ground?.78+.15*rainA:.95;
  P.vx-=.06*rainA;
  P.vx=Math.max(-mv,Math.min(mv,P.vx));
- if(J&&!jHeld&&(P.ground||coyote>0)){P.vy=-5.7;P.ground=false;coyote=0}
+ if(J&&!jHeld&&(P.ground||coyote>0)){P.vy=-5.7;P.ground=false;coyote=0;sfx('jump')}
  jHeld=J;
  if(!J&&P.vy<-2.6)P.vy=-2.6;
  P.vy+=.3;if(P.vy>7)P.vy=7;
@@ -257,10 +303,10 @@ function update(){
  if(P.x<10){P.x=10;P.vx=0}if(P.x>WORLD-10){P.x=WORLD-10;P.vx=0}
  if(wasG&&!P.ground&&P.vy>=0)coyote=6;else if(coyote>0)coyote--;
  if(P.y>250){lose('swept');return}
- for(const c of CPS)if(P.x>c&&cp<c){cp=c;ckT=150;water=Math.min(100,water+15)}
+ for(const c of CPS)if(P.x>c&&cp<c){cp=c;ckT=150;sfx('cp');water=Math.min(100,water+15)}
  // special set pieces
- for(let i=0;i<SHIPS.length;i++)if(!shipDone[i]&&P.x>SHIPS[i].x){shipDone[i]=true;SH={t:0};banner={k:'ev_ship2',t:220}}
- for(let i=0;i<HEATS.length;i++)if(!heatDone[i]&&P.x>HEATS[i].x){heatDone[i]=true;HT=900;banner={k:'ev_heat',t:220}}
+ for(let i=0;i<SHIPS.length;i++)if(!shipDone[i]&&P.x>SHIPS[i].x){shipDone[i]=true;SH={t:0};banner={k:'ev_ship2',t:220};sfx('horn')}
+ for(let i=0;i<HEATS.length;i++)if(!heatDone[i]&&P.x>HEATS[i].x){heatDone[i]=true;HT=900;banner={k:'ev_heat',t:220};sfx('heat')}
  if(!said.dam&&P.x>7400){said.dam=1;banner={k:'ev_dam',t:260};say('dam')}
  const onFloor=P.ground&&P.y>=fy-3&&!inGap(P.x);
  if(P.x>7700&&P.x<8000&&onFloor)P.x+=1.1;
@@ -268,7 +314,7 @@ function update(){
  if(onFloor&&Math.abs(P.x-8010)<12){lose('suck');return}
  if(SH){SH.t++;const hid=onFloor&&REEDS.some(r=>Math.abs(P.x-r)<20);if(SH.t>=240&&SH.t<420&&onFloor&&!hid){const bsx=-80+(SH.t-240)*(W+160)/180,px2=P.x-cam;if(px2>bsx-56&&px2<bsx+66){die('over_ship');return}}if(SH.t>=430)SH=null}
  if(floodOn){if(t%90===0&&VX.length<4)VX.push({x:P.x+(Math.random()<.5?-1:1)*(50+Math.random()*110),t:300});
-  if(onFloor&&spinT<=0)for(const v of VX)if(Math.abs(P.x-v.x)<18){P.vy=-6.5;P.vx=(Math.random()<.5?-1:1)*3.5;P.ground=false;spinT=45;vortHits++;if(vortHits>=3){die('over_vortex');return}break}}
+  if(onFloor&&spinT<=0)for(const v of VX)if(Math.abs(P.x-v.x)<18){P.vy=-6.5;P.vx=(Math.random()<.5?-1:1)*3.5;P.ground=false;spinT=45;vortHits++;sfx('whoosh');if(vortHits>=3){die('over_vortex');return}break}}
  VX=VX.filter(v=>--v.t>0&&EV.type==='flood');
  if(P.x<10)P.x=10
  // water, shade, rest
@@ -290,20 +336,20 @@ function update(){
  cloudV=Math.max(0,Math.min(1,cloudV+((msg&&still)?.12:-.12)));
  // pickups
  const px=P.x-8,py=P.y-13;
- for(const f of fish){if(f.got)continue;const l=leap(f.o,170,60,55,f.x);if(l&&hit(px,py,16,13,l.x-6,l.y-4,12,8)){f.got=true;caught++;if(!said.fish){said.fish=1;say('fish','ICPR report 263')}}}
- for(const d of drops)if(!d.got&&hit(px,py,16,13,d.x-6,d.y-8,12,12)){d.got=true;water=Math.min(100,water+25);if(!said.glacier){said.glacier=1;say('glacier','GLAMOS, SCNAT')}}
- for(const c of coins)if(!c.got&&Math.abs(c.x-P.x)<20&&hit(px,py,16,13,c.x-6,c.y-6,12,12)){c.got=true;flies++;if(flies%20===0){lives=Math.min(5,lives+1);oneT=120}}
- for(const b of bugs)if(!b.got&&hit(px,py,16,13,b.x-6,b.y-6+Math.sin((t+b.o)*.08)*4,12,10)){b.got=true;boost=300}
+ for(const f of fish){if(f.got)continue;const l=leap(f.o,170,60,55,f.x);if(l&&hit(px,py,16,13,l.x-6,l.y-4,12,8)){f.got=true;caught++;sfx('fish');if(!said.fish){said.fish=1;say('fish','ICPR report 263')}}}
+ for(const d of drops)if(!d.got&&hit(px,py,16,13,d.x-6,d.y-8,12,12)){d.got=true;sfx('drop');water=Math.min(100,water+25);if(!said.glacier){said.glacier=1;say('glacier','GLAMOS, SCNAT')}}
+ for(const c of coins)if(!c.got&&Math.abs(c.x-P.x)<20&&hit(px,py,16,13,c.x-6,c.y-6,12,12)){c.got=true;flies++;sfx('fly');if(flies%20===0){lives=Math.min(5,lives+1);oneT=120;sfx('oneup')}}
+ for(const b of bugs)if(!b.got&&hit(px,py,16,13,b.x-6,b.y-6+Math.sin((t+b.o)*.08)*4,12,10)){b.got=true;boost=300;sfx('boost')}
  // enemies
  if(inv>0)inv--;
  for(const tr of trout){if(Math.abs(tr.x-P.x)>60)continue;const l=leap(tr.o,tr.p,55,60,tr.x);if(l&&hit(px,py,16,13,l.x-9,l.y-4,18,9))hurt()}
  for(const s of swifts){s.cx=s.x+Math.sin((t+s.o)*s.v)*s.r;s.cy=96+Math.sin((t+s.o)*.05)*22;if(Math.abs(s.cx-P.x)<30&&hit(px,py,16,13,s.cx-8,s.cy-4,16,8))hurt()}
  for(const l of larvae){if(!l.alive)continue;l.x+=l.d*.4;if(l.x>l.pl.x+l.pl.w-10)l.d=-1;if(l.x<l.pl.x+10)l.d=1;
-  if(hit(px,py,16,13,l.x-7,l.pl.y-8,14,8)){if(P.vy>0&&prev<=l.pl.y-5){l.alive=false;P.vy=-4.2}else hurt()}}
+  if(hit(px,py,16,13,l.x-7,l.pl.y-8,14,8)){if(P.vy>0&&prev<=l.pl.y-5){l.alive=false;P.vy=-4.2;sfx('stomp')}else hurt()}}
  for(const b of bathers){b.x+=b.d*.5;if(b.x>b.b)b.d=-1;if(b.x<b.a)b.d=1;
   if(hit(px,py,16,13,b.x-12,fy-16,24,16))hurt()}
  if(state==='over')return;
- if(P.x>=FLAG){state='story';scrimg.src=files.story;scr.style.display='flex';lock=30}
+ if(P.x>=FLAG){sfx('win');state='story';scrimg.src=files.story;scr.style.display='flex';lock=30}
  cam=Math.max(0,Math.min(WORLD-W,P.x-150));
 }
 
