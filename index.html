@@ -61,10 +61,17 @@ body{display:flex;align-items:center;justify-content:center}
 <div id="pad"><div class="grp"><div class="b" data-k="L">&lt;</div><div class="b" data-k="R">&gt;</div></div><div class="grp"><div class="b" data-k="J">JUMP</div></div></div>
 <script>
 (()=>{
-const W=384,H=216,WORLD=13950,FLAG=13800,GAP0=9000,GAP1=9340,LAUFEN_X=9450,CPS=[2300,4600,6900,7550,8800,10900,12500],SHIPS=[{x:3300},{x:11200}],HEATS=[{x:5200},{x:11900}],REEDS=[3560,3740,11460,11640];
+const W=384,H=216;
+let SEC=1,WORLD=13950,FLAG=13800,GAP0,GAP1,LAUFEN_X,CPS,SHIPS,HEATS,REEDS,PLANTS=[],BEAV=[],LM=[],HAS_FALLS=true;
+function setSection(n){SEC=n;WORLD=13950;FLAG=13800;
+ if(n===1){GAP0=9000;GAP1=9340;LAUFEN_X=9450;HAS_FALLS=true;CPS=[2300,4600,6900,7550,8800,10900,12500];SHIPS=[{x:3300},{x:11200}];HEATS=[{x:5200},{x:11900}];REEDS=[3560,3740,11460,11640];PLANTS=[];BEAV=[];LM=[]}
+ else{GAP0=GAP1=LAUFEN_X=-99999;HAS_FALLS=false;CPS=[2300,4300,6000,7900,9400,11400,13500];SHIPS=[{x:5000},{x:11900}];HEATS=[{x:7000},{x:12600}];REEDS=[5260,5440,12160,12340];
+  PLANTS=[{x:2900},{x:8500},{x:10600}];BEAV=[6400,9900];
+  LM=[{x:3100,k:'plant',n:'FESSENHEIM'},{x:6300,k:'munster',n:'STRASBOURG'},{x:8700,k:'chimney',n:'KARLSRUHE'},{x:10800,k:'cooling',n:'PHILIPPSBURG'}]}}
+setSection(1);
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
 const scr=document.getElementById('scr'),scrimg=document.getElementById('scrimg');
-const img={};const files={sprite:'sprite_g3.png',cloud:'cloud_t.png',story:'story_1_high.png'};
+const img={};const files={sprite:'sprite_g3.png',cloud:'cloud_t.png',beaver:'fig_beaver.png'};
 let pending=Object.keys(files).length;
 for(const k in files){const i=new Image();i.onload=i.onerror=()=>{if(--pending===0)boot()};i.src=files[k];img[k]=i}
 
@@ -72,6 +79,7 @@ for(const k in files){const i=new Image();i.onload=i.onerror=()=>{if(--pending==
 const keys={};let lock=0;
 const kmap={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowUp:'J',KeyW:'J',Space:'J',KeyZ:'J'};
 addEventListener('keydown',e=>{
+ if(state==='story'){if(e.code==='Enter'||e.code==='Space'){e.preventDefault();nextSection()}return}
  if(state==='brief'){if(e.code==='Enter'||e.code==='Space'){e.preventDefault();startGame()}return}
  if(state==='lang'){const c=e.code;if(c==='Digit1')pickLang(0);else if(c==='Digit2')pickLang(1);else if(c==='Digit3')pickLang(2);else if(c==='ArrowUp'||c==='KeyW')langSel=(langSel+2)%3;else if(c==='ArrowDown'||c==='KeyS')langSel=(langSel+1)%3;else if(c==='Enter'||c==='Space')pickLang(langSel);e.preventDefault();return}
  const k=kmap[e.code];if(k){keys[k]=true;e.preventDefault()}advance()});
@@ -132,11 +140,11 @@ let plats=[],gaps=[],pads=[],trees=[],TR=[],SW=[],LA=[],BA=[],FI=[],DR=[],BU=[],
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));const A=p(a),B=p(b);return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'}
 function buildLevel(){
- const rd=rng(2018);plats=[];gaps=[];pads=[];trees=[];TR=[];SW=[];LA=[];BA=[];FI=[];DR=[];BU=[];CO=[];BG=[];
+ const rd=rng(SEC===1?2018:7702);plats=[];gaps=[];pads=[];trees=[];TR=[];SW=[];LA=[];BA=[];FI=[];DR=[];BU=[];CO=[];BG=[];
  function gen(x0,x1){
   let x=x0;
   while(x<x1){
-   const d=x/FLAG,r=rd(),nn=Math.min(3,1+(rd()*(1+d*2.2)|0));
+   const d=SEC>1?.2+.8*x/FLAG:x/FLAG,r=rd(),nn=Math.min(3,1+(rd()*(1+d*2.2)|0));
    if(r<.3){const n=2+(rd()*3|0);let cx=x;for(let i=0;i<n;i++){const w=30+(rd()*20|0),y=128+(rd()*22|0);plats.push({x:cx,y,w,t:'rock'});cx+=w+22+(rd()*(20+d*28)|0)}x=cx+30}
    else if(r<.5){const w=70+(rd()*60|0),y=132+(rd()*12|0),pl={x,y,w,t:'bank'};plats.push(pl);if(rd()<.55)trees.push({x:x+w*.5,y});if(rd()<.35+d*.5)LA.push({pl,x:x+12});x+=w+50}
    else if(r<.62&&d>.1&&x+nn*74+38+70<x1){const n=nn,wd=n*74+38;gaps.push({a:x,b:x+wd});let cx=x+38;for(let i=0;i<n;i++){plats.push({x:cx,y:130+(rd()*20|0),w:36,t:'rock'});cx+=74}x+=wd+70}
@@ -147,20 +155,20 @@ function buildLevel(){
      else if(len>=240&&d>.08)BA.push({a:x+20,b:x+len-20,d:1})}
     x+=len}
   }}
- gen(330,GAP0-130);
- gaps.push({a:GAP0,b:GAP1,falls:true});
- gen(GAP1+120,FLAG-160);
+ if(HAS_FALLS){gen(330,GAP0-130);gaps.push({a:GAP0,b:GAP1,falls:true});gen(GAP1+120,FLAG-160)}else gen(330,FLAG-160);
  plats.push({x:FLAG-70,y:146,w:220,t:'bank'});
  // keep checkpoints clear
- const ZONES=[...CPS.map(c=>[c-75,c+75]),[7650,8420],...SHIPS.map(h=>[h.x-50,h.x+520]),...HEATS.map(h=>[h.x-20,h.x+560])];
+ const ZONES=[...CPS.map(c=>[c-75,c+75]),...(HAS_FALLS?[[7650,8420]]:[]),...PLANTS.map(p=>[p.x-30,p.x+470]),...BEAV.map(b=>[b-30,b+150]),...SHIPS.map(h=>[h.x-50,h.x+520]),...HEATS.map(h=>[h.x-20,h.x+560])];
  const nearC=(a,b)=>ZONES.some(z=>a<z[1]&&b>z[0]);
  const rg=gaps.filter(g=>!g.falls&&nearC(g.a,g.b));gaps=gaps.filter(g=>!rg.includes(g));
  plats=plats.filter(q=>!nearC(q.x,q.x+q.w)&&!rg.some(g=>q.x>=g.a&&q.x<g.b));
  trees=trees.filter(q=>!nearC(q.x-10,q.x+10));LA=LA.filter(l=>plats.includes(l.pl));
  TR=TR.filter(e=>!nearC(e.x-30,e.x+30));SW=SW.filter(e=>!nearC(e.x-e.r,e.x+e.r));BA=BA.filter(e=>!nearC(e.a,e.b));
  plats=plats.filter(q=>q.x+q.w<GAP0-30||q.x>GAP1+30);LA=LA.filter(l=>plats.includes(l.pl));
- [[40,148,38,'rock'],[118,134,36,'rock'],[190,112,60,'big'],[270,136,40,'rock']].forEach(a=>plats.push({x:GAP0+a[0],y:a[1],w:a[2],t:a[3]}));
- [[7850,146,40],[7915,126,40],[7980,106,40],[8016,88,140],[8190,106,40],[8255,126,40],[8320,146,40]].forEach(a=>plats.push({x:a[0],y:a[1],w:a[2],t:'ladder'}));
+ if(HAS_FALLS)[[40,148,38,'rock'],[118,134,36,'rock'],[190,112,60,'big'],[270,136,40,'rock']].forEach(a=>plats.push({x:GAP0+a[0],y:a[1],w:a[2],t:a[3]}));
+ if(HAS_FALLS)[[7850,146,40],[7915,126,40],[7980,106,40],[8016,88,140],[8190,106,40],[8255,126,40],[8320,146,40]].forEach(a=>plats.push({x:a[0],y:a[1],w:a[2],t:'ladder'}));
+ PLANTS.forEach(p=>[[10,138,70],[120,132,70],[230,138,70],[340,132,100]].forEach(a=>plats.push({x:p.x+a[0],y:a[1],w:a[2],t:'rock'})));
+ BEAV.forEach(b=>plats.push({x:b,y:140,w:120,t:'dam'}));
  HEATS.forEach(h=>{[[120,138,90],[330,134,90]].forEach(a=>{const pl={x:h.x+a[0],y:a[1],w:a[2],t:'bank'};plats.push(pl);trees.push({x:pl.x+pl.w/2,y:pl.y})})});
  const ig=(x,m)=>gaps.some(g=>x>g.a-m&&x<g.b+m),free=(x,m)=>!ig(x,m)&&!plats.some(q=>x>q.x-m&&x<q.x+q.w+m)&&!nearC(x-m,x+m);
  for(let x=700;x<FLAG-100;x+=650+(rd()*150|0)){let xx=x;while(!free(xx,40))xx+=20;pads.push(xx)}
@@ -169,8 +177,8 @@ function buildLevel(){
  for(let i=0;i<8;i++){let xx=1200+i*1600;while(ig(xx,10))xx+=20;BU.push({x:xx,y:118})}
  for(let x=140;x<FLAG-60;x+=100){if(ig(x,0)){continue}const pl=plats.find(q=>x>=q.x&&x<=q.x+q.w);CO.push({x,y:pl?pl.y-22:126,o:x})}
  for(const q of plats)if(gaps.some(g=>q.x>=g.a&&q.x<g.b))CO.push({x:q.x+q.w/2,y:q.y-22,o:q.x});
- BG.push({x:300,k:'village',s:7},{x:9380,k:'village',s:9},{x:9660,k:'church',s:3});
- for(let x=700;x<FLAG;x+=300+(rd()*350|0)){if(Math.abs(x-9450)<500)continue;const k=rd();BG.push({x,k:k<.45?'village':k<.7?'forest':k<.85?'vine':'church',s:(rd()*1e6)|0})}
+ if(HAS_FALLS)BG.push({x:300,k:'village',s:7},{x:9380,k:'village',s:9},{x:9660,k:'church',s:3});else BG.push({x:300,k:'aue',s:7});
+ for(let x=700;x<FLAG;x+=300+(rd()*350|0)){if(HAS_FALLS&&Math.abs(x-9450)<500)continue;const k=rd();BG.push({x,k:SEC>1?(k<.2?'village':k<.85?'aue':k<.93?'vine':'church'):(k<.45?'village':k<.7?'forest':k<.85?'vine':'church'),s:(rd()*1e6)|0})}
 }
 const STR={
 en:{lives:'LIVES',time:'TIME = WATER',fish:'FISH',flies:'FLIES',shade:'SHADE: COOL',boost:'BOOST!',title:'HIGH RHINE · 2018',sub:'SCHAFFHAUSEN · RHINE FALLS',cloud:'THE CLOUD SAYS · 2018',dry:'THE RIVER DRIED UP!',swept:'SWEPT AWAY!',left:'Lives left: ',over:'GAME OVER',over2:'The river ran out of water for the Water Strider.',retry:'Tap or press any key to continue from the last checkpoint',done:'SECTION 1 COMPLETE',done2:'High Rhine, 2018',caught:'Fish caught: ',of:' of 6',flies2:'Flies: ',next:'Next stop: the Upper Rhine (coming soon)',again:'Tap or press any key to play again',munot:'MUNOT',laufen:'SCHLOSS LAUFEN',falls:'RHINE FALLS',sea:'NORTH SEA',cp:'CHECKPOINT SAVED',oneup:'EXTRA LIFE!',ouch:'-1 LIFE',source:'Source:',hintkey:'TAP OR PRESS ANY KEY',
@@ -220,10 +228,41 @@ Object.assign(STR.es,{ev_heat:'¡OLA DE CALOR! ¡Descansa a la sombra!',ev_ship2
 Object.assign(STR.en,{ev_ship2:'SHIP APPROACHING! Hide in the reeds or on a rock!',overheat:'OVERHEATING!',over_heat:'The Water Strider overheated.',over_vortex:'The whirlpools were too much for the Water Strider.',over_ship:'The ship ran over the Water Strider.',whirl:'WHIRLPOOL HITS'});
 Object.assign(STR.de,{ev_ship2:'SCHIFF NÄHERT SICH! Versteck dich im Schilf oder auf einem Felsen!',overheat:'ÜBERHITZUNG!',over_heat:'Der Wasserläufer ist überhitzt.',over_vortex:'Die Strudel waren zu viel für den Wasserläufer.',over_ship:'Das Schiff hat den Wasserläufer überfahren.',whirl:'STRUDEL-TREFFER'});
 Object.assign(STR.es,{ev_ship2:'¡SE ACERCA UN BARCO! ¡Escóndete entre los juncos o en una roca!',overheat:'¡SOBRECALENTAMIENTO!',over_heat:'El zapatero de agua se sobrecalentó.',over_vortex:'Los remolinos fueron demasiado para el zapatero de agua.',over_ship:'El barco arrolló al zapatero de agua.',whirl:'GOLPES DE REMOLINO'});
+
+Object.assign(STR.en,{title2:'UPPER RHINE · 2018',sub2:'FLOODPLAINS · STRASBOURG · KARLSRUHE',goal1:'TO THE UPPER RHINE',goal2:'TO THE MIDDLE RHINE',doneB:'SECTION 2 COMPLETE',done2B:'Upper Rhine, 2018',nextB:'Next stop: the Middle Rhine (coming soon)',ev_plant:'POWER PLANT! Hot cooling water! Stay on the rocks!',warm:'COOLING WATER: TOO HOT',
+ m_start2:'At Worms the Rhine stayed above 25 °C almost every day from mid July to the end of August 2018.',m_pl:'In 2018 the power plants at Fessenheim, Philippsburg and Karlsruhe had to cut their output. The river was too low and too warm for cooling water.',m_muns:'Strasbourg: the red Münster looks over a river that once spread across wide floodplains with storks and beavers.',m_bv:'A beaver dam! Beavers create ponds and cool places. Rest here to refill your water.',m_low:'At Maxau the Rhine ran very low in 2018. Such a dry spell was expected only about once in 15 years.',m_fish2:'Barbel, pike and salmon live here. In 2018 many fish died in the warm side ponds of the floodplain.'});
+Object.assign(STR.de,{title2:'OBERRHEIN · 2018',sub2:'AUEN · STRASSBURG · KARLSRUHE',goal1:'ZUM OBERRHEIN',goal2:'ZUM MITTELRHEIN',doneB:'ABSCHNITT 2 GESCHAFFT',done2B:'Oberrhein, 2018',nextB:'Nächster Halt: der Mittelrhein (bald)',ev_plant:'KRAFTWERK! Heißes Kühlwasser! Bleib auf den Felsen!',warm:'KÜHLWASSER: ZU HEISS',
+ m_start2:'Bei Worms blieb der Rhein im Sommer 2018 von Mitte Juli bis Ende August fast jeden Tag über 25 °C.',m_pl:'Im Jahr 2018 mussten die Kraftwerke in Fessenheim, Philippsburg und Karlsruhe ihre Leistung drosseln. Der Fluss war zu niedrig und zu warm für das Kühlwasser.',m_muns:'Straßburg: Das rote Münster blickt auf einen Fluss, der sich einst in weiten Auen ausbreitete, mit Störchen und Bibern.',m_bv:'Ein Biberdamm! Biber schaffen Teiche und kühle Orte. Ruh dich hier aus, um dein Wasser aufzufüllen.',m_low:'Bei Maxau führte der Rhein 2018 sehr wenig Wasser. Solches Niedrigwasser wurde nur etwa alle 15 Jahre erwartet.',m_fish2:'Hier leben Barben, Hechte und Lachse. Im Jahr 2018 starben viele Fische in den warmen Altwassern der Auen.'});
+Object.assign(STR.es,{title2:'RIN SUPERIOR · 2018',sub2:'LLANURAS ALUVIALES · ESTRASBURGO · KARLSRUHE',goal1:'AL RIN SUPERIOR',goal2:'AL RIN MEDIO',doneB:'SECCIÓN 2 COMPLETADA',done2B:'Rin Superior, 2018',nextB:'Próxima parada: el Rin Medio (pronto)',ev_plant:'¡CENTRAL ELÉCTRICA! ¡Agua de refrigeración caliente! ¡Quédate en las rocas!',warm:'AGUA DE REFRIGERACIÓN: DEMASIADO CALIENTE',
+ m_start2:'En Worms el Rin se mantuvo por encima de 25 °C casi todos los días, de mediados de julio a finales de agosto de 2018.',m_pl:'En 2018 las centrales de Fessenheim, Philippsburg y Karlsruhe tuvieron que reducir su producción. El río estaba demasiado bajo y caliente para el agua de refrigeración.',m_muns:'Estrasburgo: la catedral roja mira un río que antes se extendía por amplias llanuras con cigüeñas y castores.',m_bv:'¡Una presa de castores! Los castores crean estanques y lugares frescos. Descansa aquí para recuperar agua.',m_low:'En Maxau el Rin bajó mucho en 2018. Una sequía así se esperaba solo una vez cada 15 años.',m_fish2:'Aquí viven barbos, lucios y salmones. En 2018 murieron muchos peces en los estanques cálidos de la llanura.'});
+const ST={
+en:{clear:n=>'SECTION '+n+' CLEAR!',names:['HIGH RHINE · 2018','UPPER RHINE · 2018'],what:'WHAT HAPPENED',next:'WHERE YOU GO NEXT',stat:(f,l)=>'Fish caught: '+f+' of 6 · Flies: '+l,cont:'CONTINUE',track:['HIGH','UPPER','MIDDLE','LOWER','SEA'],tapb:'Tap a bar for details.',real:'REAL DATA',
+ s:[{cloud:'You survived the Rhine Falls! Swiss glaciers have lost about a quarter of their ice volume since 2015. In summer they feed the Rhine with cold water.',nx:'The Upper Rhine: wide floodplains with storks and beavers, and many power plants along the banks.',ct:'Swiss glacier ice lost per year',cs:'in % of the ice volume',src:'Source: GLAMOS / Swiss Academy of Sciences 2023 to 2025',max:6,rows:[['AVG',1.9,'1.9 %','Average 2010 to 2020: 1.9 % of the ice volume lost per year.'],['2022',5.9,'5.9 %','2022: a record loss of 5.9 % in one year.'],['2023',4.4,'4.4 %','2023: 4.4 % lost in one year.'],['2024',2.4,'2.4 %','2024: 2.4 % lost in one year.'],['2025',3.0,'3.0 %','2025: 3.0 % lost in one year.']]},
+ {cloud:'You crossed the warm floodplains! At Basel the Rhine has warmed by about 0.4 °C per decade since 1978. By 2100 it could be above 25 °C on almost 50 days a year.',nx:'The Middle Rhine: the narrow Loreley valley. Ships have to wait at Kaub when the water is low.',ct:'Rhine water warmer',cs:'than 1990 to 2010, high emissions',src:'Source: ICPR press release, BfG / Deltares study 2025',max:5,rows:[['2018',[0,0],'you','Today: you are here.'],['2050',[1.1,1.8],'+1.1 to 1.8 °C','2050: warmer than 1990 to 2010 by 1.1 to 1.8 °C.'],['2100',[2.9,4.2],'+2.9 to 4.2 °C','2100: warmer than 1990 to 2010 by 2.9 to 4.2 °C.']]}]},
+de:{clear:n=>'ABSCHNITT '+n+' GESCHAFFT!',names:['HOCHRHEIN · 2018','OBERRHEIN · 2018'],what:'WAS PASSIERT IST',next:'WOHIN ES WEITERGEHT',stat:(f,l)=>'Fische gefangen: '+f+' von 6 · Fliegen: '+l,cont:'WEITER',track:['HOCH','OBER','MITTEL','NIEDER','MEER'],tapb:'Tippe auf einen Balken für Details.',real:'ECHTE DATEN',
+ s:[{cloud:'Du hast den Rheinfall überlebt! Die Schweizer Gletscher haben seit 2015 etwa ein Viertel ihres Eisvolumens verloren. Im Sommer speisen sie den Rhein mit kaltem Wasser.',nx:'Der Oberrhein: weite Auen mit Störchen und Bibern, und viele Kraftwerke an den Ufern.',ct:'Verlust an Schweizer Gletschereis pro Jahr',cs:'in % des Eisvolumens',src:'Quelle: GLAMOS / Akademie der Naturwissenschaften Schweiz 2023 bis 2025',max:6,rows:[['MIT',1.9,'1,9 %','Durchschnitt 2010 bis 2020: 1,9 % des Eisvolumens pro Jahr verloren.'],['2022',5.9,'5,9 %','2022: Rekordverlust von 5,9 % in einem Jahr.'],['2023',4.4,'4,4 %','2023: 4,4 % in einem Jahr verloren.'],['2024',2.4,'2,4 %','2024: 2,4 % in einem Jahr verloren.'],['2025',3.0,'3,0 %','2025: 3,0 % in einem Jahr verloren.']]},
+ {cloud:'Du hast die warmen Auen durchquert! Bei Basel hat sich der Rhein seit 1978 um etwa 0,4 °C pro Jahrzehnt erwärmt. Bis 2100 könnte er an fast 50 Tagen im Jahr über 25 °C warm sein.',nx:'Der Mittelrhein: das enge Loreley-Tal. Bei Niedrigwasser müssen Schiffe bei Kaub warten.',ct:'Rheinwasser wärmer',cs:'als 1990 bis 2010, hohe Emissionen',src:'Quelle: IKSR Pressemitteilung, BfG / Deltares Studie 2025',max:5,rows:[['2018',[0,0],'you','Heute: hier bist du.'],['2050',[1.1,1.8],'+1,1 bis 1,8 °C','2050: wärmer als 1990 bis 2010 um 1,1 bis 1,8 °C.'],['2100',[2.9,4.2],'+2,9 bis 4,2 °C','2100: wärmer als 1990 bis 2010 um 2,9 bis 4,2 °C.']]}]},
+es:{clear:n=>'¡SECCIÓN '+n+' COMPLETADA!',names:['ALTO RIN · 2018','RIN SUPERIOR · 2018'],what:'QUÉ PASÓ',next:'ADÓNDE VAS AHORA',stat:(f,l)=>'Peces atrapados: '+f+' de 6 · Moscas: '+l,cont:'CONTINUAR',track:['ALTO','SUPERIOR','MEDIO','BAJO','MAR'],tapb:'Toca una barra para ver detalles.',real:'DATOS REALES',
+ s:[{cloud:'¡Sobreviviste a las Cataratas del Rin! Los glaciares suizos han perdido cerca de una cuarta parte de su hielo desde 2015. En verano alimentan el Rin con agua fría.',nx:'El Rin Superior: amplias llanuras con cigüeñas y castores, y muchas centrales eléctricas en las orillas.',ct:'Hielo glaciar suizo perdido por año',cs:'en % del volumen de hielo',src:'Fuente: GLAMOS / Academia Suiza de Ciencias 2023 a 2025',max:6,rows:[['PROM',1.9,'1,9 %','Promedio 2010 a 2020: se perdió el 1,9 % del hielo por año.'],['2022',5.9,'5,9 %','2022: pérdida récord del 5,9 % en un año.'],['2023',4.4,'4,4 %','2023: se perdió el 4,4 % en un año.'],['2024',2.4,'2,4 %','2024: se perdió el 2,4 % en un año.'],['2025',3.0,'3,0 %','2025: se perdió el 3,0 % en un año.']]},
+ {cloud:'¡Cruzaste las cálidas llanuras! En Basilea el Rin se ha calentado cerca de 0,4 °C por década desde 1978. Hacia 2100 podría superar los 25 °C casi 50 días al año.',nx:'El Rin Medio: el estrecho valle de Loreley. Con poca agua, los barcos tienen que esperar en Kaub.',ct:'Agua del Rin más cálida',cs:'que en 1990 a 2010, emisiones altas',src:'Fuente: comunicado de la ICPR, estudio BfG / Deltares 2025',max:5,rows:[['2018',[0,0],'you','Hoy: aquí estás tú.'],['2050',[1.1,1.8],'+1,1 a 1,8 °C','2050: más cálida que en 1990 a 2010 en 1,1 a 1,8 °C.'],['2100',[2.9,4.2],'+2,9 a 4,2 °C','2100: más cálida que en 1990 a 2010 en 2,9 a 4,2 °C.']]}]}};
+function renderStory(n){
+ const b=ST[LANG],d=b.s[n-1],el=document.getElementById('brief');
+ let h='<div class="wrap"><h1>'+b.clear(n)+'</h1><div class="sub">'+b.names[n-1]+'</div><div class="rowsq" style="margin-bottom:10px">';
+ b.track.forEach((x,i)=>{h+='<span style="flex:1;text-align:center;padding:6px 2px;margin-right:4px;font-size:clamp(10px,1.8vw,14px);font-weight:bold;color:'+(i<=n?'#1a1a1a':'#8c93b8')+';background:'+(i<n?'#3cb4ff':i===n?'#ffb800':'#2a2e52')+'">'+(i===n?'&#9654; ':'')+x+'</span>'});
+ h+='</div><div class="grid"><div class="panel"><div class="ph">'+b.what+'</div><div class="pb"><div class="cloudrow"><img src="cloud_t.png" alt=""><div>'+d.cloud+'</div></div><div class="info" style="margin-top:10px">'+b.stat(caught,flies)+'</div><h3 class="pink">'+b.next+'</h3><div>'+d.nx+'</div></div></div>';
+ h+='<div class="panel"><div class="ph">'+b.real+'</div><div class="pb"><div class="ct">'+d.ct+'</div><div class="cs">'+d.cs+'</div>';
+ d.rows.forEach((r,i)=>{const lo=Array.isArray(r[1])?r[1][0]:0,hi=Array.isArray(r[1])?r[1][1]:r[1],w=Math.max(2,(hi-lo)/d.max*100),youRow=r[2]==='you';
+  h+='<div class="brow'+(youRow?' you':'')+'" data-i="'+i+'"><span class="yr">'+r[0]+'</span><span class="track"><span class="fill" style="left:'+(lo/d.max*100)+'%;width:'+w+'%"></span>'+(youRow?'':'<span class="val">'+r[2]+'</span>')+'</span></div>'});
+ h+='<div class="src">'+d.src+'</div><div class="tip" id="ctip">'+b.tapb+'</div></div></div></div><button class="go" id="go">&#9654; '+b.cont+'</button></div>';
+ el.innerHTML=h;el.style.display='block';el.scrollTop=0;
+ el.querySelectorAll('.brow').forEach(r=>r.addEventListener('click',()=>{el.querySelectorAll('.brow').forEach(x=>x.classList.remove('sel'));r.classList.add('sel');document.getElementById('ctip').textContent=d.rows[+r.dataset.i][3]}));
+ document.getElementById('go').addEventListener('click',nextSection);
+}
 function die(k){sfx('die');lives=0;flash=20;overWhy=k;state='over'}
 let LANG='en',langSel=0,flies=0,ckT=0,pop=null,oneT=0,coins=[];
 const tr=k=>(STR[LANG]&&STR[LANG][k])||STR.en[k]||k;
 function pickLang(i){LANG=['en','de','es'][i];document.documentElement.lang=LANG;document.getElementById('hint').textContent=tr('hintkey');state='brief';renderBrief();lock=20}
+function nextSection(){if(lock>0||state!=='story')return;document.getElementById('brief').style.display='none';lock=20;if(SEC<2){setSection(SEC+1);buildLevel();newGame(true)}else state='done'}
 function startGame(){if(lock>0)return;document.getElementById('brief').style.display='none';lock=20;newGame()}
 function heart(x,y){const c='#ff2a55';R(x+1,y,2,1,c);R(x+4,y,2,1,c);R(x,y+1,7,2,c);R(x+1,y+3,5,1,c);R(x+2,y+4,3,1,c);R(x+3,y+5,1,1,c);R(x+1,y+1,1,1,'#ff9ab0')}
 let P,fish,trout,swifts,larvae,bathers,bugs,drops,water,lives,boost,t,cam,state,cp,inv,msg,queue,said,coyote,jHeld,respT,temp,caught,restFx,shade,flash;
@@ -239,7 +278,7 @@ function reset(full){
 }
 function endEv(){vortHits=0;EV={type:null,t:0,w:0};nextEv=2400+(Math.random()*1800|0)}
 function spawn(){floodRise=0;ovh=0;vortHits=0;SH=null;HT=0;VX=[];spinT=0;SHIPS.forEach((h,i)=>{if(h.x>cp)shipDone[i]=false});HEATS.forEach((h,i)=>{if(h.x>cp)heatDone[i]=false});P={x:cp,y:floorY(),vx:0,vy:0,face:1,ground:true};inv=90;boost=0;coyote=0;jHeld=false;water=Math.max(water,55);endEv();nextEv=1800+(Math.random()*1800|0)}
-function newGame(){reset(true);t=0;cam=0;queue=[];msg=null;restFx=0;shade=false;flash=0;temp=22;rainA=0;floodRise=0;oilA=0;banner=null;cloudV=0;spawn();state='play';say('start','ICPR report 263');say('hint')}
+function newGame(keep){const fl=flies;reset(true);if(keep)flies=fl;t=0;cam=0;queue=[];msg=null;restFx=0;shade=false;flash=0;temp=22;rainA=0;floodRise=0;oilA=0;banner=null;cloudV=0;spawn();state='play';say(SEC===1?'start':'start2','ICPR report 263');if(SEC===1)say('hint')}
 function say(k,src){queue.push({k,src:src||'',t:330})}
 
 function makeRed(){const c=document.createElement('canvas');c.width=50;c.height=40;const x=c.getContext('2d');x.drawImage(img.sprite,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='#ff1a0a';x.fillRect(0,0,50,40);spriteRed=c}
@@ -247,9 +286,10 @@ function boot(){makeRed();buildLevel();state='lang';reset(true);t=0;cam=0;queue=
 function advance(){
  if(lock>0)return;
  if(state==='brief')return;
- else if(state==='story'){scr.style.display='none';lock=20;state='done'}
+ else if(state==='story')return;
  else if(state==='over'){lock=20;lives=3;reset(false);spawn();state='play'}
- else if(state==='done'||state==='oilover'){lock=20;newGame()}
+ else if(state==='oilover'){lock=20;newGame()}
+ else if(state==='done'){lock=20;setSection(1);buildLevel();newGame()}
 }
 
 // ---------- update ----------
@@ -307,11 +347,16 @@ function update(){
  // special set pieces
  for(let i=0;i<SHIPS.length;i++)if(!shipDone[i]&&P.x>SHIPS[i].x){shipDone[i]=true;SH={t:0};banner={k:'ev_ship2',t:220};sfx('horn')}
  for(let i=0;i<HEATS.length;i++)if(!heatDone[i]&&P.x>HEATS[i].x){heatDone[i]=true;HT=900;banner={k:'ev_heat',t:220};sfx('heat')}
- if(!said.dam&&P.x>7400){said.dam=1;banner={k:'ev_dam',t:260};say('dam')}
+ if(HAS_FALLS&&!said.dam&&P.x>7400){said.dam=1;banner={k:'ev_dam',t:260};say('dam')}
  const onFloor=P.ground&&P.y>=fy-3&&!inGap(P.x);
- if(P.x>7700&&P.x<8000&&onFloor)P.x+=1.1;
- if(P.y>100&&P.x>8020&&P.x<8152){P.x=P.x<8086?8020:8152;P.vx=0}
- if(onFloor&&Math.abs(P.x-8010)<12){lose('suck');return}
+ if(HAS_FALLS&&P.x>7700&&P.x<8000&&onFloor)P.x+=1.1;
+ if(HAS_FALLS&&P.y>100&&P.x>8020&&P.x<8152){P.x=P.x<8086?8020:8152;P.vx=0}
+ if(HAS_FALLS&&onFloor&&Math.abs(P.x-8010)<12){lose('suck');return}
+ let inPl=false;
+ for(const pl of PLANTS){const pipe=pl.x+385;if(P.x>pl.x&&P.x<pl.x+470)inPl=true;
+  if(!said['pl'+pl.x]&&P.x>pl.x-60){said['pl'+pl.x]=1;banner={k:'ev_plant',t:240};sfx('heat')}
+  if(onFloor&&P.x>pipe-70&&P.x<pipe)P.x+=1.0;
+  if(onFloor&&Math.abs(P.x-pipe)<10){lose('suck');return}}
  if(SH){SH.t++;const hid=onFloor&&REEDS.some(r=>Math.abs(P.x-r)<20);if(SH.t>=240&&SH.t<420&&onFloor&&!hid){const bsx=-80+(SH.t-240)*(W+160)/180,px2=P.x-cam;if(px2>bsx-56&&px2<bsx+66){die('over_ship');return}}if(SH.t>=430)SH=null}
  if(floodOn){if(t%90===0&&VX.length<4)VX.push({x:P.x+(Math.random()<.5?-1:1)*(50+Math.random()*110),t:300});
   if(onFloor&&spinT<=0)for(const v of VX)if(Math.abs(P.x-v.x)<18){P.vy=-6.5;P.vx=(Math.random()<.5?-1:1)*3.5;P.ground=false;spinT=45;vortHits++;sfx('whoosh');if(vortHits>=3){die('over_vortex');return}break}}
@@ -320,23 +365,28 @@ function update(){
  // water, shade, rest
  shade=false;for(const tr of trees)if(Math.abs(P.x-tr.x)<24&&P.y<tr.y+6)shade=true;
  let rest=false;if(P.ground&&Math.abs(P.vx)<.3&&!J)for(const p of pads)if(Math.abs(P.x-p)<16&&P.y>=fy-1)rest=true;
+ for(const b of BEAV)if(P.ground&&Math.abs(P.vx)<.3&&!J&&P.x>b+10&&P.x<b+110&&Math.abs(P.y-140)<1.5)rest=true;
  if(rest){water=Math.min(100,water+.1);restFx++}else restFx=0;
  if(!shade&&!rest)water-=100/(300*60)*(1+.5*P.x/FLAG)*(1+4*heatA);
  if(water<=0){water=0;lose('dry');return}
- if(heatA>.5&&!shade&&!rest)ovh=Math.min(1,ovh+1/420);else ovh=Math.max(0,ovh-1/120);
+ if((heatA>.5||(inPl&&P.y>=fy-3&&!inGap(P.x)))&&!shade&&!rest)ovh=Math.min(1,ovh+(inPl?1/300:1/420));else ovh=Math.max(0,ovh-1/120);
  if(ovh>=1){die('over_heat');return}
- const tt=22+5*Math.min(1,P.x/FLAG)+4*heatA-(shade?1:0);temp+=(tt-temp)*.05;
+ const tt=22+5*Math.min(1,P.x/FLAG)+4*heatA+(inPl?3:0)-(shade?1:0);temp+=(tt-temp)*.05;
  // messages (only while standing still)
- if(!said.munot&&P.x>330){said.munot=1;say('munot')}
+ if(HAS_FALLS){if(!said.munot&&P.x>330){said.munot=1;say('munot')}
  if(!said.falls&&P.x>GAP0-300){said.falls=1;say('falls')}
- if(!said.laufen&&P.x>GAP1+80){said.laufen=1;say('laufen')}
+ if(!said.laufen&&P.x>GAP1+80){said.laufen=1;say('laufen')}}
+ else{if(!said.pl&&P.x>PLANTS[0].x-250){said.pl=1;say('m_pl'.slice(2))}
+  if(!said.muns&&P.x>LM[1].x-150){said.muns=1;say('muns')}
+  if(!said.bv&&P.x>BEAV[0]-120){said.bv=1;say('bv')}
+  if(!said.low&&P.x>9150){said.low=1;say('low','ICPR report 263')}}
  const still=P.ground&&Math.abs(P.vx)<.3&&!L&&!R2&&!J;
  if(!msg&&queue.length&&still)msg=queue.shift();
  if(msg&&still&&--msg.t<=0)msg=null;
  cloudV=Math.max(0,Math.min(1,cloudV+((msg&&still)?.12:-.12)));
  // pickups
  const px=P.x-8,py=P.y-13;
- for(const f of fish){if(f.got)continue;const l=leap(f.o,170,60,55,f.x);if(l&&hit(px,py,16,13,l.x-6,l.y-4,12,8)){f.got=true;caught++;sfx('fish');if(!said.fish){said.fish=1;say('fish','ICPR report 263')}}}
+ for(const f of fish){if(f.got)continue;const l=leap(f.o,170,60,55,f.x);if(l&&hit(px,py,16,13,l.x-6,l.y-4,12,8)){f.got=true;caught++;sfx('fish');if(!said.fish){said.fish=1;say(SEC===1?'fish':'fish2','ICPR report 263')}}}
  for(const d of drops)if(!d.got&&hit(px,py,16,13,d.x-6,d.y-8,12,12)){d.got=true;sfx('drop');water=Math.min(100,water+25);if(!said.glacier){said.glacier=1;say('glacier','GLAMOS, SCNAT')}}
  for(const c of coins)if(!c.got&&Math.abs(c.x-P.x)<20&&hit(px,py,16,13,c.x-6,c.y-6,12,12)){c.got=true;flies++;sfx('fly');if(flies%20===0){lives=Math.min(5,lives+1);oneT=120;sfx('oneup')}}
  for(const b of bugs)if(!b.got&&hit(px,py,16,13,b.x-6,b.y-6+Math.sin((t+b.o)*.08)*4,12,10)){b.got=true;boost=300;sfx('boost')}
@@ -349,7 +399,7 @@ function update(){
  for(const b of bathers){b.x+=b.d*.5;if(b.x>b.b)b.d=-1;if(b.x<b.a)b.d=1;
   if(hit(px,py,16,13,b.x-12,fy-16,24,16))hurt()}
  if(state==='over')return;
- if(P.x>=FLAG){sfx('win');state='story';scrimg.src=files.story;scr.style.display='flex';lock=30}
+ if(P.x>=FLAG){sfx('win');state='story';renderStory(SEC);lock=30}
  cam=Math.max(0,Math.min(WORLD-W,P.x-150));
 }
 
@@ -374,20 +424,45 @@ function drawBG(it,sx,fy){
  }else if(k==='forest'){
   hill(sx,fy+10,95,24,'#0d6e22','#0a5a1a');
   for(let i=0;i<12;i++){const tx=sx-70+i*12+(rn()*5|0),th=14+(rn()*8|0);for(let r=0;r<th;r+=3)R(tx-(th-r)/3,fy-14-th+r,(th-r)*2/3+2,3,i%2?'#0a5a1a':'#127a2a')}
+ }else if(k==='aue'){
+  hill(sx,fy+10,95,26,'#2a9a38','#1f7a2c');
+  for(let i=0;i<9;i++){const tx=sx-74+i*17+(rn()*6|0),th=16+(rn()*10|0),c=i%2?'#1d7a2a':'#2f9a3c';R(tx-1,fy-14-(th>>2),3,th>>2,'#5a3a1a');R(tx-8,fy-14-th,17,th*.6,c);R(tx-5,fy-18-th,11,6,c);R(tx-3,fy-14-th+3,3,2,'#6ac060')}
+  if(rn()<.8){const nx=sx-10+(rn()*30|0);R(nx,fy-40,2,26,'#6a4a22');R(nx-6,fy-44,14,4,'#8a6a3a');R(nx-4,fy-52,6,8,'#fff');R(nx-4,fy-51,6,2,'#222');R(nx+2,fy-50,6,1,'#e0302a');R(nx-3,fy-44,1,3,'#e0302a')}
  }else{
   hill(sx,fy+10,85,38,'#7ac043','#5a9a30');
   for(let i=4;i<34;i+=6){const w=85*(1-i/38);R(sx-w,fy+10-i-2,w*2,1,'#3a7a20')}
  }
 }
+function drawLM(m,sx,fy){
+ const k=m.k;let lab=m.n;
+ if(k==='munster'){hill(sx,fy+10,110,52,'#2a9a38','#1f7a2c');
+  R(sx-48,92,72,30,'#8f3b2b');R(sx-46,94,68,26,'#b5533c');for(let i=0;i<6;i++)R(sx-40+i*10,100,4,9,'#4a2a1a');
+  R(sx+4,48,24,48,'#8f3b2b');R(sx+6,50,20,44,'#c25f45');R(sx+14,58,4,10,'#4a2a1a');R(sx+14,76,4,10,'#4a2a1a');
+  for(let i=0;i<40;i+=2){const w=Math.max(2,Math.round(16-i*16/40));R(sx+16-w/2,48-i,w,2,'#c25f45')}R(sx+15,4,2,9,'#c25f45');R(sx+13,7,6,2,'#c25f45');R(sx-2,50,5,46,'#8f3b2b')}
+ else if(k==='plant'){hill(sx,fy+10,105,40,'#2a9a38','#1f7a2c');
+  R(sx-56,100,112,22,'#9aa3ad');R(sx-56,100,112,3,'#c8ced6');R(sx-40,106,6,6,'#3a4a5a');R(sx-20,106,6,6,'#3a4a5a');R(sx+10,106,6,6,'#3a4a5a');
+  for(const ox of[-38,6]){R(ox+sx,70,32,30,'#c9ced6');R(ox+sx,70,3,30,'#a8b0ba');for(let i=0;i<8;i++){const w=32-i*i*.5;R(sx+ox+16-w/2,70-i*2,w,2,'#c9ced6')}}
+  R(sx+44,80,10,22,'#8a8a96');const sp=(t>>3)%12;R(sx+46,70-sp,6,5,'rgba(255,255,255,.7)')}
+ else if(k==='chimney'){hill(sx,fy+10,105,40,'#2a9a38','#1f7a2c');
+  R(sx-54,92,70,30,'#7a5a4a');R(sx-54,92,70,3,'#a07a60');for(let i=0;i<5;i++)R(sx-48+i*13,100,7,8,'#3a2a22');
+  R(sx+22,18,12,104,'#d8d0c8');for(let i=0;i<4;i++)R(sx+22,22+i*22,12,8,'#e03030');
+  for(let i=0;i<5;i++){const a=(t*.4+i*18)%70;R(sx+26+a*.5,14-a*.3,8+i,5,'rgba(120,120,130,'+(.8-a/90)+')')}}
+ else if(k==='cooling'){hill(sx,fy+10,110,36,'#2a9a38','#1f7a2c');
+  for(const[cx,sc]of[[-26,1],[30,.8]]){for(let y=0;y<80*sc;y+=2){const u=y/(80*sc),w=(14+16*Math.pow(Math.abs(u-.4)/.6,1.7))*sc;R(sx+cx-w,122-80*sc+y,w,2,'#d4d8de');R(sx+cx,122-80*sc+y,w,2,'#aab0ba')}
+   for(let i=0;i<4;i++){const a=(t*.3+i*16)%64;ctx.globalAlpha=Math.max(0,.9-a/70);R(sx+cx-10+i*2+a*.2,122-80*sc-a*.9,18+a*.3,8+a*.1,'#fff');ctx.globalAlpha=1}}}
+ else return;
+ T(lab,sx,128,9,'#fff','center')}
 function drawWorld(){
  const fy=floorY(),C=Math.round(cam),dd=Math.min(1,P.x/FLAG),hc1=mix('#0a8a2a','#8c8c34',dd),hc2=mix('#0f6a22','#6c6c26',dd);
  // sky
  R(0,0,W,70,'#3cb4ff');R(0,70,W,50,'#5cc4ff');R(0,120,W,60,'#8fd8ff');
  for(let i=0;i<6;i++)cloudPuff(((i*190-cam*.15-t*.05)%(W+200)+W+200)%(W+200)-40,34+(i%3)*22,1.3);
+ if(SEC===2)for(let i=0;i<3;i++){const x=((i*240-cam*.25-t*.35)%(W+240)+W+240)%(W+240)-40,y=38+i*17+Math.sin((t+i*40)*.04)*4,w=(t>>3)&1;R(x,y,10,3,'#fff');R(x+10,y-1,4,2,'#fff');R(x+14,y,6,1,'#e0302a');R(x-7,y+1,7,1,'#e0302a');R(x+2,y-3+w*5,6,2,'#fff');R(x+6,y-3+w*5,2,2,'#222')}
  // far hills
  for(let i=-1;i<9;i++){const cx=i*170-(cam*.3%170)+60;hill(cx,fy+10,95,60+(i%3)*14,hc1,hc2)}
  for(const it of BG){const sx=(it.x-cam)*.6+102;if(sx<-100||sx>W+100)continue;drawBG(it,sx,fy)}
- // Munot
+ for(const m of LM){const sx=(m.x-cam)*.6+102;if(sx<-130||sx>W+130)continue;drawLM(m,sx,fy)}
+ if(SEC===1){
  let bx=250-cam*.6;
  hill(bx,fy+10,100,78,'#18a828','#0f7e1f');
  R(bx-38,76,76,32,'#7a5a2a');R(bx-36,78,72,28,'#f1d49a');
@@ -397,7 +472,7 @@ function drawWorld(){
  R(bx-1,24,2,22,'#333');R(bx+1,24,10,6,'#e0103c');
  for(let i=0;i<4;i++)R(bx-30+i*17,88,5,8,'#6a4a22');
  R(bx-3,58,6,8,'#6a4a22');
- if(true){T(tr('munot'),bx,126,9,'#fff','center')}
+ T(tr('munot'),bx,126,9,'#fff','center');
  // Laufen castle on cliff
  const lx=(LAUFEN_X-cam)*.6+102;
  hill(lx,fy+10,90,80,'#8a6a3a','#6a4a22');
@@ -407,12 +482,13 @@ function drawWorld(){
  for(let i=0;i<8;i++)R(lx-12+i*3,22+(i<4?(3-i)*2:(i-4)*2)+2,3,10-(i<4?(3-i)*2:(i-4)*2),'#c0392b');
  R(lx-1,8,2,16,'#333');R(lx+1,8,9,5,'#e0103c');R(lx-14,70,6,9,'#6a4a22');R(lx+8,70,6,9,'#6a4a22');
  T(tr('laufen'),lx,124,9,'#fff','center');
+ }
  // falls curtain (world coords)
- const fx=GAP0-10-cam;
+ if(HAS_FALLS){const fx=GAP0-10-cam;
  R(fx-8,96,14,70,'#6b6b78');R(fx+(GAP1-GAP0)+14,96,14,70,'#6b6b78');
  R(fx,98,GAP1-GAP0+20,6,'#2d7fd0');
  for(let i=0;i<(GAP1-GAP0+20)/7;i++){const c=['#ffffff','#cfeaff','#8fd0ff'][(i+Math.floor(t/5))%3];R(fx+i*7,104,7,fy-104,c)}
- T(tr('falls'),fx+(GAP1-GAP0)/2+10,90,9,'#fff','center');
+ T(tr('falls'),fx+(GAP1-GAP0)/2+10,90,9,'#fff','center')}
  // ship
  if(EV.type==='oil'){const sx=W+80-1.5*EV.t,y=fy;
   R(sx-60,y-12,120,12,'#1c1c24');R(sx-60,y-4,120,4,'#c0392b');R(sx-66,y-10,8,10,'#1c1c24');R(sx+58,y-10,6,10,'#1c1c24');
@@ -429,10 +505,13 @@ function drawWorld(){
  // water
  R(0,fy,W,H-fy,'#1a66d8');R(0,fy,W,4,'#3c9cff');R(0,fy+4,W,2,'#2a7fe8');
  for(let y=fy+10,r=0;y<H;y+=14,r++)for(let x=-(Math.round(cam*.8+t*.3)%48)+(r%2)*24;x<W;x+=48)R(x,y,12,2,'#0f4fb0');
+ for(const pl of PLANTS){const x0=pl.x-cam,x1=x0+470;if(x1<0||x0>W)continue;const a=Math.max(0,x0),b=Math.min(W,x1);ctx.fillStyle='rgba(255,110,30,.32)';ctx.fillRect(a,fy,b-a,H-fy);ctx.fillStyle='rgba(255,230,150,.55)';for(let i=0;i<12;i++){const xx=x0+((i*43+t*.8)%470);if(xx>0&&xx<W)ctx.fillRect(xx,fy-2-((t>>3)+i)%4,10,1)}
+  R(x0-14,fy-18,18,12,'#6a6a78');R(x0-14,fy-18,18,2,'#9a9aa8');R(x0+4,fy-14,30+((t>>2)%6),5,'#ff8c30');const pxx=pl.x+385-cam;if(pxx>-30&&pxx<W+30){R(pxx-8,fy-18,16,18,'#1a1a22');for(let k=0;k<3;k++)R(pxx-6,fy-16+((t>>1)+k*4)%14,12,2,'#999');R(pxx-8,fy-20,16,2,'#ffd23c');for(let i=0;i<3;i++)T('<',pxx-24-((t*.6+i*14)%40),fy+12,9,'#fff','center')}
+  T(tr('warm'),x0+235,fy+34,8,'#ffd23c','center')}
  if(floodRise>.5)R(0,fy,W,H-fy,'rgba(150,100,45,'+(.5*floodRise/16)+')');
  if(oilA>0){R(0,fy,W,H-fy,'rgba(6,6,16,'+(.93*oilA)+')');ctx.globalAlpha=oilA;for(let x=-(t%40);x<W;x+=40){R(x,fy+6,18,1,'#6a3ad0');R(x+10,fy+14,14,1,'#20a0a0')}ctx.globalAlpha=1;
   if(oilA>.3)for(let i=0;i<8;i++){const x=(i*53+20)%W;R(x,fy-2,10,4,'#cfcfd8');R(x+6,fy-3,3,3,'#555')}}
- {const x=8016-cam;if(x>-220&&x<W+60){R(x,88,140,fy+10-88,'#8d94a3');for(let i=0;i<140;i+=14)R(x+i,88,2,fy+10-88,'#737a89');R(x,85,140,3,'#ffd23c');T(tr('dam'),x+70,118,9,'#fff','center');
+ if(HAS_FALLS){const x=8016-cam;if(x>-220&&x<W+60){R(x,88,140,fy+10-88,'#8d94a3');for(let i=0;i<140;i+=14)R(x+i,88,2,fy+10-88,'#737a89');R(x,85,140,3,'#ffd23c');T(tr('dam'),x+70,118,9,'#fff','center');
    const ix=8000-cam;R(ix,fy-16,16,16,'#1a1a22');for(let k=0;k<3;k++)R(ix+2,fy-14+((t>>1)+k*4)%12,12,2,'#999');R(ix,fy-18,16,2,'#ffd23c');
    for(let i=0;i<5;i++){const ax=7720+((t*1.2+i*56)%280)-cam;T('>',ax,fy+12,9,'#fff','center')}}}
  for(const v of VX){const x=v.x-cam;if(x<-30||x>W+30)continue;R(x-6,fy+1,12,5,'#0a3a8a');for(let k=0;k<9;k++){const a=t*.25+k*.7,r=2+k*1.5;R(x+Math.cos(a)*r*1.8,fy+3+Math.sin(a)*r*.45,3,2,'#fff')}}
@@ -440,6 +519,7 @@ function drawWorld(){
  for(const p of plats){const x=p.x-cam;if(x>W||x+p.w<0)continue;const bot=fy+10;
   if(p.t==='bank'){R(x,p.y,p.w,bot-p.y,'#9a5a1c');for(let yy=p.y+6,r=0;yy<bot;yy+=8,r++){R(x,yy,p.w,1,'#5a3410');for(let xx=(r%2)*8;xx<p.w;xx+=16)R(x+xx,yy,1,8,'#5a3410')}
    R(x,p.y,p.w,5,'#00b020');R(x,p.y,p.w,2,'#58e060');R(x,p.y+5,p.w,1,'#006010');if(water<60)R(x,p.y+5,p.w,3,'#8a6a40')}
+  else if(p.t==='dam'){R(x,p.y+2,p.w,bot-p.y-2,'#6b4423');for(let yy=p.y+4,r=0;yy<bot;yy+=6,r++){R(x,yy,p.w,1,'#3d2410');for(let xx=(r%2)*9;xx<p.w;xx+=18)R(x+xx,yy,1,6,'#3d2410')}R(x,p.y-1,p.w,4,'#8a5a2a');for(let i=0;i<p.w;i+=8)R(x+i,p.y-3-(i*7%3),6,2,'#a06a30');R(x+6,p.y+3,p.w-12,2,'#3c9cff');ctx.drawImage(img.beaver,x+p.w/2-20,p.y-28,40,27)}
   else if(p.t==='ladder'){R(x,p.y,p.w,bot-p.y,'#9aa0ac');R(x,p.y,p.w,4,'#3c9cff');R(x,p.y+4,3,bot-p.y-4,'#737a89');R(x+p.w-3,p.y+4,3,bot-p.y-4,'#737a89')}
   else{R(x+2,p.y,p.w-4,bot-p.y,'#8a8a98');R(x,p.y+3,p.w,bot-p.y-3,'#8a8a98');R(x+2,p.y,p.w-4,3,'#b8b8c4');R(x+4,p.y+6,6,2,'#6a6a78');R(x+p.w-12,p.y+12,6,2,'#6a6a78');R(x,p.y+3,2,bot-p.y-3,'#5a5a68');
    if(p.t==='big'){R(x+26,p.y-10,3,10,'#6a3a10');R(x+18,p.y-20,19,11,'#00a800');R(x+22,p.y-24,11,5,'#00a800')}}}
@@ -453,7 +533,7 @@ function drawWorld(){
  // flag
  const fl=FLAG-cam;R(fl,fy-76,3,76,'#ddd');R(fl+3,fy-76,22,14,'#e0103c');R(fl+3,fy-76,22,2,'#ff6080');
  R(fl-6,fy-4,15,4,'#888');
- T(tr('sea'),fl-70,fy-60,8,'#ffd23c','center');
+ T(tr(SEC>=4?'sea':'goal'+SEC),fl-70,fy-60,8,'#ffd23c','center');
  // fish
  for(const f of fish){if(f.got)continue;const l=leap(f.o,170,60,55,f.x);
   if(l){const x=l.x-cam,d=l.u<.5?1:-1;R(x-6,l.y-3,12,6,'#b8b8c4');R(x-5,l.y-3,10,2,'#d8d8e0');R(x-2,l.y-6,5,3,'#9b6bd6');R(x-d*8,l.y-3,3,6,'#9b6bd6');R(x+d*3,l.y-2,2,2,'#111');
@@ -488,6 +568,7 @@ function drawWorld(){
    if(P.ground&&P.y>=fy-1&&!inGap(P.x)){R(x-14,fy,28,1,'#bfe6ff');R(x-8+((t>>3)&3)*3,fy+2,6,1,'#7fc0ff')}
    if(boost>0&&(t>>1)&1){R(x-P.face*20,P.y-14,8,1,'#fff');R(x-P.face*24,P.y-8,10,1,'#ffd23c')}}
  }
+ // stork sky
  // reeds (in front)
  for(const rx of REEDS){const x=rx-cam;if(x<-30||x>W+30)continue;for(let k=0;k<9;k++){const h=30+(k*7%12),sw=Math.round(Math.sin(t*.05+k)*1);R(x-18+k*4+sw,fy-h,2,h+2,'#2a8a2a');if(k%2)R(x-19+k*4+sw,fy-h-6,4,8,'#6a3a10')}}
  // gap foam (front)
@@ -527,7 +608,7 @@ function drawHUD(){
  if(ovh>.02){R(W/2-42,176,84,10,'#fff');R(W/2-40,178,80,6,'#3a0a0a');R(W/2-40,178,80*ovh,6,ovh>.7&&(t>>2)&1?'#fff':'#ff2a20');T(tr('overheat'),W/2,172,9,'#ff6a50','center')}
  if(vortHits>0&&EV.type==='flood')T(tr('whirl')+' '+vortHits+'/3',W/2,160,9,'#8fd0ff','center')
  if(boost>0)T(tr('boost'),W/2,172,10,'#ffd23c','center');
- if(t<240&&state==='play'){ctx.globalAlpha=t>200?(240-t)/40:1;T(tr('title'),8,100,16,'#ffb800');T(tr('sub'),8,114,10,'#fff');ctx.globalAlpha=1}
+ if(t<240&&state==='play'){ctx.globalAlpha=t>200?(240-t)/40:1;T(tr(SEC===1?'title':'title2'),8,100,16,'#ffb800');T(tr(SEC===1?'sub':'sub2'),8,114,10,'#fff');ctx.globalAlpha=1}
  if(msg&&cloudV>0){
   const a=cloudV;ctx.globalAlpha=a;
   ctx.font='bold 11px "Courier New",monospace';
@@ -547,8 +628,8 @@ function drawHUD(){
 function drawEnd(over){
  R(0,0,W,H,'#14142a');
  if(over){T(tr('over'),W/2,80,26,'#ff5050','center');T(tr(overWhy),W/2,112,10,'#fff','center');T(tr('retry'),W/2,150,9,'#ffd23c','center')}
- else{T(tr('done'),W/2,60,20,'#ffb800','center');T(tr('done2'),W/2,84,12,'#fff','center');
-  T(tr('caught')+caught+tr('of'),W/2,106,12,'#3cb4ff','center');T(tr('flies2')+flies,W/2,124,12,'#9be000','center');T(tr('next'),W/2,146,10,'#fff','center');T(tr('again'),W/2,172,10,'#ffd23c','center')}
+ else{const B=SEC>1?'B':'';T(tr('done'+B),W/2,60,20,'#ffb800','center');T(tr('done2'+B),W/2,84,12,'#fff','center');
+  T(tr('caught')+caught+tr('of'),W/2,106,12,'#3cb4ff','center');T(tr('flies2')+flies,W/2,124,12,'#9be000','center');T(tr('next'+(SEC>1?'B':'')),W/2,146,10,'#fff','center');T(tr('again'),W/2,172,10,'#ffd23c','center')}
 }
 function drawLang(){
  R(0,0,W,H,'#14142a');R(0,160,W,56,'#1a66d8');R(0,160,W,3,'#3c9cff');
@@ -568,6 +649,6 @@ function loop(ts){
  else{drawWorld();drawFX();drawHUD()}
  requestAnimationFrame(loop)
 }
-window.__game={ev:startEvent,lv:()=>JSON.stringify({plats,gaps}),get P(){return P},set(x){cp=x;P.x=x},get state(){return state},get ac(){return AC?AC.state+' muted='+muted+' t='+AC.currentTime.toFixed(2):'none'},get ovh(){return ovh},get sh(){return SH?SH.t:-1},get fr(){return floodRise},get ev2(){return JSON.stringify(EV)},keys};
+window.__game={ev:startEvent,lv:()=>JSON.stringify({plats,gaps}),get P(){return P},set(x){cp=x;P.x=x},get state(){return state},sec(){return SEC},go2(){document.getElementById('brief').style.display='none';setSection(2);buildLevel();newGame(true)},story(){renderStory(SEC);state='story';lock=0},get ac(){return AC?AC.state+' muted='+muted+' t='+AC.currentTime.toFixed(2):'none'},get ovh(){return ovh},get sh(){return SH?SH.t:-1},get fr(){return floodRise},get ev2(){return JSON.stringify(EV)},keys};
 })();
 </script></body></html>
