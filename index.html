@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Water Strider</title>
+<meta name="claude:search" content="Water Strider is an 8-bit pixel platformer in the style of the NES Mario games. You guide a water strider along the High Rhine past the Munot fortress, Schloss Laufen and the Rhine Falls, jumping across rocks, catching fish and dodging birds, trout and swimmers while the water level drops. Works with keyboard or touch buttons on a phone.">
+<style>
+html,body{margin:0;height:100%;background:#0b0b1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+body{display:flex;align-items:center;justify-content:center}
+#c{width:min(100vw,calc(100vh*16/9));image-rendering:pixelated;image-rendering:crisp-edges;background:#000;display:block}
+#scr{position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:5}
+#scr img{max-width:100%;max-height:100%}
+#scr .hint{position:absolute;bottom:10px;width:100%;text-align:center;color:#ffd23c;font:bold 16px "Courier New",monospace;text-shadow:2px 2px #000}
+#pad{position:fixed;left:0;right:0;bottom:0;display:none;justify-content:space-between;padding:12px 16px;z-index:4;pointer-events:none}
+#pad .grp{display:flex;gap:12px;pointer-events:auto}
+.b{width:76px;height:76px;border-radius:16px;background:rgba(255,255,255,.2);border:3px solid rgba(255,255,255,.6);color:#fff;font:bold 30px "Courier New",monospace;display:flex;align-items:center;justify-content:center;touch-action:none}
+.b.on{background:rgba(255,210,60,.65)}
+@media (pointer:coarse){#pad{display:flex}}
+#brief{position:fixed;inset:0;background:#1a1d33;overflow-y:auto;overflow-x:hidden;display:none;z-index:6;touch-action:pan-y;font-family:"Courier New",monospace;color:#1a1a1a;-webkit-overflow-scrolling:touch}
+#brief .wrap{max-width:1100px;margin:0 auto;padding:16px 14px 40px}
+#brief h1{margin:0;color:#ffb800;font-size:clamp(28px,6vw,56px);text-shadow:3px 3px #000}
+#brief .sub{color:#fff;font-weight:bold;font-size:clamp(13px,2.4vw,20px);margin:4px 0 12px}
+#brief .water{color:#3cb4ff;font-weight:bold;font-size:14px;margin:0 0 4px}
+#brief .wbar{height:18px;background:#3cb4ff;border:3px solid #fff;margin-bottom:14px}
+#brief .grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:820px){#brief .grid{grid-template-columns:1fr 1fr}}
+#brief .panel{background:#fdf4dc;box-shadow:6px 6px 0 #0b0b16}
+#brief .ph{background:#0050f0;color:#fff;font-weight:bold;padding:7px 12px;font-size:clamp(14px,2.2vw,19px)}
+#brief .pb{padding:12px;font-size:clamp(13px,2vw,16px);line-height:1.45}
+#brief .cloudrow{display:flex;gap:10px;align-items:flex-start}
+#brief .cloudrow img{width:64px;image-rendering:pixelated;flex:none}
+#brief h3{margin:12px 0 4px;font-size:clamp(13px,2vw,16px);color:#0050f0}
+#brief h3.pink{color:#e0005c}
+#brief .figs{display:flex;flex-wrap:wrap;gap:8px}
+#brief .fig{background:#fdf4dc;border:3px solid #fdf4dc;padding:4px;text-align:center;font:bold 13px "Courier New",monospace;color:#1a1a1a;cursor:pointer;width:116px}
+#brief .fig img{width:80px;image-rendering:pixelated;display:block;margin:0 auto 2px}
+#brief .fig.sel{border-color:#0050f0;background:#e6efff}
+#brief .info{margin-top:8px;min-height:3.6em;background:#fff;border:2px solid #0050f0;padding:8px;font-size:clamp(12px,1.9vw,15px)}
+#brief .rowsq{display:flex;align-items:center;gap:8px;margin:4px 0;font-weight:bold}
+#brief .rowsq span.n{width:46%;flex:none}
+#brief .sq{display:inline-block;width:16px;height:16px;border:2px solid #000;margin-right:3px;vertical-align:middle}
+#brief .sq.e{background:#e0d6c0;border-color:#e0d6c0}
+#brief .charts{display:grid;grid-template-columns:1fr;gap:16px}
+#brief .ct{font-weight:bold;font-size:clamp(13px,2vw,16px)}#brief .cs{color:#666;font-size:12px;margin-bottom:6px}
+#brief .brow{display:flex;align-items:center;gap:6px;margin:6px 0;cursor:pointer;font-size:13px}
+#brief .brow .yr{width:46px;flex:none;font-weight:bold}
+#brief .brow .track{position:relative;flex:1;height:22px;background:#e8dec8;border:2px solid #333}
+#brief .brow .fill{position:absolute;top:0;bottom:0;background:#0050f0}
+#brief .brow.you .yr{color:#e0005c}#brief .brow.sel .track{outline:3px solid #ffb800}
+#brief .brow .val{position:absolute;right:4px;top:1px;font-weight:bold;font-size:12px;color:#000;background:rgba(253,244,220,.85);padding:0 3px}
+#brief .tip{min-height:2.6em;font-size:12px;color:#333;background:#fff;border:2px dashed #0050f0;padding:6px;margin-top:6px}
+#brief .src{color:#666;font-size:11px;margin-top:4px}
+#brief .go{display:block;width:100%;max-width:420px;margin:18px auto 0;background:#ffb800;border:4px solid #fff;color:#1a1a1a;font:bold 24px "Courier New",monospace;padding:14px;cursor:pointer;box-shadow:5px 5px 0 #000}
+#brief .go:active{transform:translate(3px,3px);box-shadow:2px 2px 0 #000}
+#brief .ctl{color:#fff;font-size:clamp(12px,1.9vw,15px);margin-top:14px;text-align:center;line-height:1.5}
+</style></head><body>
+<canvas id="c" width="384" height="216"></canvas>
+<div id="scr"><img id="scrimg" alt=""><div class="hint" id="hint">TAP OR PRESS ANY KEY</div></div>
+<div id="brief"></div>
+<div id="pad"><div class="grp"><div class="b" data-k="L">&lt;</div><div class="b" data-k="R">&gt;</div></div><div class="grp"><div class="b" data-k="J">JUMP</div></div></div>
+<script>
+(()=>{
+const W=384,H=216,WORLD=13950,FLAG=13800,GAP0=9000,GAP1=9340,LAUFEN_X=9450,CPS=[2300,4600,6900,7550,8800,10900,12500],SHIPS=[{x:3300},{x:11200}],HEATS=[{x:5200},{x:11900}],REEDS=[3560,3740,11460,11640];
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
+const scr=document.getElementById('scr'),scrimg=document.getElementById('scrimg');
+const img={};const files={sprite:'sprite_g3.png',cloud:'cloud_t.png',story:'story_1_high.png'};
+let pending=Object.keys(files).length;
+for(const k in files){const i=new Image();i.onload=i.onerror=()=>{if(--pending===0)boot()};i.src=files[k];img[k]=i}
+
+// ---------- input ----------
+const keys={};let lock=0;
+const kmap={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowUp:'J',KeyW:'J',Space:'J',KeyZ:'J'};
+addEventListener('keydown',e=>{
+ if(state==='brief'){if(e.code==='Enter'||e.code==='Space'){e.preventDefault();startGame()}return}
+ if(state==='lang'){const c=e.code;if(c==='Digit1')pickLang(0);else if(c==='Digit2')pickLang(1);else if(c==='Digit3')pickLang(2);else if(c==='ArrowUp'||c==='KeyW')langSel=(langSel+2)%3;else if(c==='ArrowDown'||c==='KeyS')langSel=(langSel+1)%3;else if(c==='Enter'||c==='Space')pickLang(langSel);e.preventDefault();return}
+ const k=kmap[e.code];if(k){keys[k]=true;e.preventDefault()}advance()});
+addEventListener('keyup',e=>{const k=kmap[e.code];if(k)keys[k]=false});
+document.querySelectorAll('.b').forEach(b=>{const k=b.dataset.k;
+ const on=e=>{keys[k]=true;b.classList.add('on');e.preventDefault()};
+ const off=e=>{keys[k]=false;b.classList.remove('on')};
+ b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,off))});
+addEventListener('pointerdown',e=>{if(state==='lang'){const r=cv.getBoundingClientRect();const y=(e.clientY-r.top)/r.height*H;if(y>=84&&y<174)pickLang(Math.min(2,Math.floor((y-84)/30)));return}advance()});
+addEventListener('blur',()=>{keys.L=keys.R=keys.J=false});
+
+// ---------- level data ----------
+let plats=[],gaps=[],pads=[],trees=[],TR=[],SW=[],LA=[],BA=[],FI=[],DR=[],BU=[],CO=[],BG=[];
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));const A=p(a),B=p(b);return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'}
+function buildLevel(){
+ const rd=rng(2018);plats=[];gaps=[];pads=[];trees=[];TR=[];SW=[];LA=[];BA=[];FI=[];DR=[];BU=[];CO=[];BG=[];
+ function gen(x0,x1){
+  let x=x0;
+  while(x<x1){
+   const d=x/FLAG,r=rd(),nn=Math.min(3,1+(rd()*(1+d*2.2)|0));
+   if(r<.3){const n=2+(rd()*3|0);let cx=x;for(let i=0;i<n;i++){const w=30+(rd()*20|0),y=128+(rd()*22|0);plats.push({x:cx,y,w,t:'rock'});cx+=w+22+(rd()*(20+d*28)|0)}x=cx+30}
+   else if(r<.5){const w=70+(rd()*60|0),y=132+(rd()*12|0),pl={x,y,w,t:'bank'};plats.push(pl);if(rd()<.55)trees.push({x:x+w*.5,y});if(rd()<.35+d*.5)LA.push({pl,x:x+12});x+=w+50}
+   else if(r<.62&&d>.1&&x+nn*74+38+70<x1){const n=nn,wd=n*74+38;gaps.push({a:x,b:x+wd});let cx=x+38;for(let i=0;i<n;i++){plats.push({x:cx,y:130+(rd()*20|0),w:36,t:'rock'});cx+=74}x+=wd+70}
+   else{const len=180+(rd()*220|0),cnt=1+(rd()<.3+d*.5?1:0);
+    for(let i=0;i<cnt;i++){const ex=x+30+rd()*(len-60),k=rd();
+     if(k<.45)TR.push({x:ex,o:rd()*400|0,p:Math.round(240-90*d)});
+     else if(k<.8)SW.push({x:ex,r:60+rd()*50,o:rd()*300|0,v:.018*(1+d*.8)});
+     else if(len>=240&&d>.08)BA.push({a:x+20,b:x+len-20,d:1})}
+    x+=len}
+  }}
+ gen(330,GAP0-130);
+ gaps.push({a:GAP0,b:GAP1,falls:true});
+ gen(GAP1+120,FLAG-160);
+ plats.push({x:FLAG-70,y:146,w:220,t:'bank'});
+ // keep checkpoints clear
+ const ZONES=[...CPS.map(c=>[c-75,c+75]),[7650,8420],...SHIPS.map(h=>[h.x-50,h.x+520]),...HEATS.map(h=>[h.x-20,h.x+560])];
+ const nearC=(a,b)=>ZONES.some(z=>a<z[1]&&b>z[0]);
+ const rg=gaps.filter(g=>!g.falls&&nearC(g.a,g.b));gaps=gaps.filter(g=>!rg.includes(g));
+ plats=plats.filter(q=>!nearC(q.x,q.x+q.w)&&!rg.some(g=>q.x>=g.a&&q.x<g.b));
+ trees=trees.filter(q=>!nearC(q.x-10,q.x+10));LA=LA.filter(l=>plats.includes(l.pl));
+ TR=TR.filter(e=>!nearC(e.x-30,e.x+30));SW=SW.filter(e=>!nearC(e.x-e.r,e.x+e.r));BA=BA.filter(e=>!nearC(e.a,e.b));
+ plats=plats.filter(q=>q.x+q.w<GAP0-30||q.x>GAP1+30);LA=LA.filter(l=>plats.includes(l.pl));
+ [[40,148,38,'rock'],[118,134,36,'rock'],[190,112,60,'big'],[270,136,40,'rock']].forEach(a=>plats.push({x:GAP0+a[0],y:a[1],w:a[2],t:a[3]}));
+ [[7850,146,40],[7915,126,40],[7980,106,40],[8016,88,140],[8190,106,40],[8255,126,40],[8320,146,40]].forEach(a=>plats.push({x:a[0],y:a[1],w:a[2],t:'ladder'}));
+ HEATS.forEach(h=>{[[120,138,90],[330,134,90]].forEach(a=>{const pl={x:h.x+a[0],y:a[1],w:a[2],t:'bank'};plats.push(pl);trees.push({x:pl.x+pl.w/2,y:pl.y})})});
+ const ig=(x,m)=>gaps.some(g=>x>g.a-m&&x<g.b+m),free=(x,m)=>!ig(x,m)&&!plats.some(q=>x>q.x-m&&x<q.x+q.w+m)&&!nearC(x-m,x+m);
+ for(let x=700;x<FLAG-100;x+=650+(rd()*150|0)){let xx=x;while(!free(xx,40))xx+=20;pads.push(xx)}
+ for(let x=500;x<FLAG-100;x+=800){let xx=x+(rd()*200|0);while(ig(xx,10))xx+=20;DR.push({x:xx,y:112})}
+ for(let i=0;i<6;i++){let xx=900+i*2000+(rd()*300|0);while(!free(xx,45))xx+=20;FI.push({x:xx,o:i*47})}
+ for(let i=0;i<8;i++){let xx=1200+i*1600;while(ig(xx,10))xx+=20;BU.push({x:xx,y:118})}
+ for(let x=140;x<FLAG-60;x+=100){if(ig(x,0)){continue}const pl=plats.find(q=>x>=q.x&&x<=q.x+q.w);CO.push({x,y:pl?pl.y-22:126,o:x})}
+ for(const q of plats)if(gaps.some(g=>q.x>=g.a&&q.x<g.b))CO.push({x:q.x+q.w/2,y:q.y-22,o:q.x});
+ BG.push({x:300,k:'village',s:7},{x:9380,k:'village',s:9},{x:9660,k:'church',s:3});
+ for(let x=700;x<FLAG;x+=300+(rd()*350|0)){if(Math.abs(x-9450)<500)continue;const k=rd();BG.push({x,k:k<.45?'village':k<.7?'forest':k<.85?'vine':'church',s:(rd()*1e6)|0})}
+}
+const STR={
+en:{lives:'LIVES',time:'TIME = WATER',fish:'FISH',flies:'FLIES',shade:'SHADE: COOL',boost:'BOOST!',title:'HIGH RHINE · 2018',sub:'SCHAFFHAUSEN · RHINE FALLS',cloud:'THE CLOUD SAYS · 2018',dry:'THE RIVER DRIED UP!',swept:'SWEPT AWAY!',left:'Lives left: ',over:'GAME OVER',over2:'The river ran out of water for the Water Strider.',retry:'Tap or press any key to continue from the last checkpoint',done:'SECTION 1 COMPLETE',done2:'High Rhine, 2018',caught:'Fish caught: ',of:' of 6',flies2:'Flies: ',next:'Next stop: the Upper Rhine (coming soon)',again:'Tap or press any key to play again',munot:'MUNOT',laufen:'SCHLOSS LAUFEN',falls:'RHINE FALLS',sea:'NORTH SEA',cp:'CHECKPOINT SAVED',oneup:'EXTRA LIFE!',ouch:'-1 LIFE',source:'Source:',hintkey:'TAP OR PRESS ANY KEY',
+ m_start:'Summer 2018: the High Rhine reached 27 °C. Graylings died near Schaffhausen.',m_hint:'Catch flies! Ten flies give you an extra life.',m_munot:'Welcome to Schaffhausen! The Munot fortress has watched this river for centuries. Now the river is running low.',m_falls:'The Rhine Falls: in a dry summer far less water thunders down.',m_laufen:'Laufen Castle looks down on the falls. Low water leaves fewer cool places for fish.',m_fish:'Grayling need cold, clear water. Hot summers make it hard for them to survive.',m_glacier:'Meltwater from Alpine glaciers feeds the Rhine in summer. The glaciers keep shrinking.'},
+de:{lives:'LEBEN',time:'ZEIT = WASSER',fish:'FISCHE',flies:'FLIEGEN',shade:'SCHATTEN: KÜHL',boost:'TURBO!',title:'HOCHRHEIN · 2018',sub:'SCHAFFHAUSEN · RHEINFALL',cloud:'DIE WOLKE SAGT · 2018',dry:'DER FLUSS IST AUSGETROCKNET!',swept:'WEGGESPÜLT!',left:'Leben übrig: ',over:'GAME OVER',over2:'Dem Wasserläufer ging das Wasser aus.',retry:'Tippen oder Taste drücken: weiter ab letztem Checkpoint',done:'ABSCHNITT 1 GESCHAFFT',done2:'Hochrhein, 2018',caught:'Fische gefangen: ',of:' von 6',flies2:'Fliegen: ',next:'Nächster Halt: der Oberrhein (bald)',again:'Tippen oder Taste drücken: nochmal spielen',munot:'MUNOT',laufen:'SCHLOSS LAUFEN',falls:'RHEINFALL',sea:'NORDSEE',cp:'CHECKPOINT GESPEICHERT',oneup:'EXTRALEBEN!',ouch:'-1 LEBEN',source:'Quelle:',hintkey:'TIPPEN ODER TASTE DRÜCKEN',
+ m_start:'Sommer 2018: Der Hochrhein erreichte 27 °C. Bei Schaffhausen starben Äschen.',m_hint:'Fang Fliegen! Zehn Fliegen geben ein Extraleben.',m_munot:'Willkommen in Schaffhausen! Die Festung Munot beobachtet diesen Fluss seit Jahrhunderten. Jetzt wird er immer niedriger.',m_falls:'Der Rheinfall: In einem trockenen Sommer stürzt viel weniger Wasser hinunter.',m_laufen:'Schloss Laufen blickt auf den Fall. Bei Niedrigwasser gibt es weniger kühle Plätze für Fische.',m_fish:'Äschen brauchen kaltes, klares Wasser. In heißen Sommern wird es für sie schwer zu überleben.',m_glacier:'Schmelzwasser aus den Alpengletschern speist den Rhein im Sommer. Die Gletscher schrumpfen weiter.'},
+es:{lives:'VIDAS',time:'TIEMPO = AGUA',fish:'PECES',flies:'MOSCAS',shade:'SOMBRA: FRESCO',boost:'¡IMPULSO!',title:'ALTO RIN · 2018',sub:'SCHAFFHAUSEN · CATARATAS DEL RIN',cloud:'LA NUBE DICE · 2018',dry:'¡EL RÍO SE SECÓ!',swept:'¡ARRASTRADO!',left:'Vidas: ',over:'FIN DEL JUEGO',over2:'Al río se le acabó el agua para el zapatero de agua.',retry:'Toca o pulsa una tecla para seguir desde el último punto de control',done:'SECCIÓN 1 COMPLETADA',done2:'Alto Rin, 2018',caught:'Peces atrapados: ',of:' de 6',flies2:'Moscas: ',next:'Próxima parada: el Rin Superior (pronto)',again:'Toca o pulsa una tecla para jugar de nuevo',munot:'MUNOT',laufen:'CASTILLO DE LAUFEN',falls:'CATARATAS DEL RIN',sea:'MAR DEL NORTE',cp:'PUNTO DE CONTROL',oneup:'¡VIDA EXTRA!',ouch:'-1 VIDA',source:'Fuente:',hintkey:'TOCA O PULSA UNA TECLA',
+ m_start:'Verano de 2018: el Alto Rin alcanzó los 27 °C. Cerca de Schaffhausen murieron los tímalos.',m_hint:'¡Atrapa moscas! Diez moscas dan una vida extra.',m_munot:'¡Te damos la bienvenida a Schaffhausen! La fortaleza Munot vigila este río desde hace siglos. Ahora su caudal baja cada vez más.',m_falls:'Las Cataratas del Rin: en un verano seco cae mucha menos agua.',m_laufen:'El castillo de Laufen mira las cataratas. Con poca agua hay menos lugares frescos para los peces.',m_fish:'Los tímalos necesitan agua fría y limpia. En veranos calurosos les cuesta sobrevivir.',m_glacier:'El agua de deshielo de los glaciares alpinos alimenta el Rin en verano. Los glaciares siguen encogiéndose.'}};
+Object.assign(STR.en,{m_hint:'Catch flies! Twenty flies give you an extra life.',ev_rain:'EXTREME RAIN! It gets slippery and stormy!',ev_flood:'FLOOD! Get onto rocks or the bank!',ev_floodw:'FLOOD WARNING...',ev_ship:'A cargo ship is passing...',ev_oil:'OIL SPILL! Everything is dying!',oil_over:'THE OIL SPILL KILLED EVERYTHING',oil_over2:'Back to the start of the river.',again2:'Tap or press any key to start over'});
+Object.assign(STR.de,{m_hint:'Fang Fliegen! Zwanzig Fliegen geben ein Extraleben.',ev_rain:'STARKREGEN! Es wird rutschig und stürmisch!',ev_flood:'HOCHWASSER! Rette dich auf Felsen oder Ufer!',ev_floodw:'HOCHWASSER-WARNUNG...',ev_ship:'Ein Frachtschiff fährt vorbei...',ev_oil:'ÖLKATASTROPHE! Alles stirbt!',oil_over:'DIE ÖLKATASTROPHE HAT ALLES GETÖTET',oil_over2:'Zurück zum Anfang des Flusses.',again2:'Tippen oder Taste drücken: von vorn beginnen'});
+Object.assign(STR.es,{m_hint:'¡Atrapa moscas! Veinte moscas dan una vida extra.',ev_rain:'¡LLUVIA EXTREMA! ¡Todo se vuelve resbaladizo y tormentoso!',ev_flood:'¡INUNDACIÓN! ¡Sube a las rocas o a la orilla!',ev_floodw:'ALERTA DE INUNDACIÓN...',ev_ship:'Pasa un buque de carga...',ev_oil:'¡DERRAME DE PETRÓLEO! ¡Todo muere!',oil_over:'EL DERRAME MATÓ A TODOS',oil_over2:'De vuelta al comienzo del río.',again2:'Toca o pulsa una tecla para empezar de nuevo'});
+
+const BR={
+en:{title:'LEVEL 1 · 2018',sub:'BRIEFING BEFORE YOU START',water:'WATER AT START',cloud:'THE CLOUD TELLS',cloudt:'The hot summer of 2018. The river is still full of life, and the fish want to eat you. Towards the end of the journey the water gets shallow. Rest in the shade when the thermometer climbs.',how:'HOW THE GAME CHANGES',howt:'Learn to dodge swifts, trout and dragonfly larvae. Collect glacier drops for energy.',inlv:'IN THIS LEVEL (GAME)',rows:['Fish','Birds','Animal enemies','Human enemies','Algae carpets'],
+ leg:'LEGEND: NEW AND GONE',newl:'New in this level.',tapf:'Tap a figure to see what it does.',figs:[['Swift','Fast bird from above. Dodge it when it dives.'],['Trout','Jumps out of the water. Watch for the ripples!'],['Dragonfly larva','Crawls along the banks. Jump on its back to defeat it.'],['Bathers','People drift on rings. Jump over them.']],
+ real:'REAL DATA · HIGH EMISSIONS',c1:'Rhine water warmer',c1s:'than 1990 to 2010',c2:'Alpine glacier ice left',c2s:'% of 2017 volume',you:'YOU',tapb:'Tap a bar for details.',c1tip:['Today: you are here.','Warmer than 1990 to 2010 by','Warmer than 1990 to 2010 by'],c2tip:['2017 level: 100 %','Glacier ice left: about 50 %','Glacier ice left: 5 % or less'],src1:'Source: ICPR / BfG / Deltares 2025',src2:'Source: Zekollari, Huss et al. 2019',go:'START',ctl:'Move: arrow keys or the on-screen buttons. Jump: space bar or JUMP. Catch flies (20 = extra life). Beware of storms, floods and oil spills.'},
+de:{title:'LEVEL 1 · 2018',sub:'BRIEFING VOR DEM START',water:'WASSER ZUM START',cloud:'DIE WOLKE ERZÄHLT',cloudt:'Der heiße Sommer 2018. Der Fluss ist noch voller Leben, und die Fische wollen dich fressen. Gegen Ende der Reise wird das Wasser flach. Ruh dich im Schatten aus, wenn das Thermometer steigt.',how:'SO ÄNDERT SICH DAS SPIEL',howt:'Lerne, Mauerseglern, Forellen und Libellenlarven auszuweichen. Sammle Gletschertropfen für Energie.',inlv:'IN DIESEM LEVEL (SPIEL)',rows:['Fische','Vögel','Tierische Gegner','Menschliche Gegner','Algenteppiche'],
+ leg:'LEGENDE: NEU UND VERSCHWUNDEN',newl:'Neu in diesem Level.',tapf:'Tippe auf eine Figur, um zu sehen, was sie tut.',figs:[['Mauersegler','Schneller Vogel von oben. Weich ihm aus, wenn er herabstößt.'],['Forelle','Springt aus dem Wasser. Achte auf die Wellen!'],['Libellenlarve','Krabbelt am Ufer. Spring auf ihren Rücken, um sie zu besiegen.'],['Badegäste','Menschen treiben auf Ringen. Spring über sie.']],
+ real:'ECHTE DATEN · HOHE EMISSIONEN',c1:'Rheinwasser wärmer',c1s:'als 1990 bis 2010',c2:'Alpengletscher-Eis übrig',c2s:'% des Volumens von 2017',you:'DU',tapb:'Tippe auf einen Balken für Details.',c1tip:['Heute: hier bist du.','Wärmer als 1990 bis 2010 um','Wärmer als 1990 bis 2010 um'],c2tip:['Stand 2017: 100 %','Gletschereis übrig: etwa 50 %','Gletschereis übrig: 5 % oder weniger'],src1:'Quelle: IKSR / BfG / Deltares 2025',src2:'Quelle: Zekollari, Huss et al. 2019',go:'LOS',ctl:'Laufen: Pfeiltasten oder Tasten auf dem Bildschirm. Springen: Leertaste oder SPRUNG. Fang Fliegen (20 = Extraleben). Achtung vor Sturm, Hochwasser und Ölkatastrophe.'},
+es:{title:'NIVEL 1 · 2018',sub:'INFORME ANTES DE EMPEZAR',water:'AGUA AL INICIO',cloud:'LA NUBE CUENTA',cloudt:'El caluroso verano de 2018. El río aún está lleno de vida, y los peces quieren comerte. Hacia el final del viaje el agua se vuelve poco profunda. Descansa a la sombra cuando suba el termómetro.',how:'CÓMO CAMBIA EL JUEGO',howt:'Aprende a esquivar vencejos, truchas y larvas de libélula. Recoge gotas de glaciar para obtener energía.',inlv:'EN ESTE NIVEL (JUEGO)',rows:['Peces','Aves','Enemigos animales','Enemigos humanos','Alfombras de algas'],
+ leg:'LEYENDA: NUEVO Y DESAPARECIDO',newl:'Nuevo en este nivel.',tapf:'Toca una figura para ver qué hace.',figs:[['Vencejo','Ave rápida desde arriba. Esquívala cuando se lance en picado.'],['Trucha','Salta fuera del agua. ¡Fíjate en las ondas!'],['Larva de libélula','Se arrastra por las orillas. Salta sobre su lomo para vencerla.'],['Bañistas','Personas flotan sobre aros. Salta por encima.']],
+ real:'DATOS REALES · EMISIONES ALTAS',c1:'Agua del Rin más cálida',c1s:'que en 1990 a 2010',c2:'Hielo glaciar alpino restante',c2s:'% del volumen de 2017',you:'TÚ',tapb:'Toca una barra para ver detalles.',c1tip:['Hoy: aquí estás tú.','Más cálida que en 1990 a 2010 en','Más cálida que en 1990 a 2010 en'],c2tip:['Nivel de 2017: 100 %','Hielo glaciar restante: cerca del 50 %','Hielo glaciar restante: 5 % o menos'],src1:'Fuente: ICPR / BfG / Deltares 2025',src2:'Fuente: Zekollari, Huss et al. 2019',go:'EMPEZAR',ctl:'Moverse: flechas o botones en pantalla. Saltar: barra espaciadora o SALTO. Atrapa moscas (20 = vida extra). Cuidado con tormentas, inundaciones y derrames de petróleo.'}};
+function renderBrief(){
+ const b=BR[LANG],el=document.getElementById('brief');
+ const sq=(n,of,c)=>{let h='';for(let i=0;i<of;i++)h+='<span class="sq'+(i<n?'':' e')+'" style="'+(i<n?'background:'+c:'')+'"></span>';return h};
+ const rows=[[6,6,'#0050f0'],[5,6,'#0050f0'],[3,3,'#8a6a3a'],[1,9,'#e0005c'],[0,3,'#0050f0']];
+ const figF=['fig_swift.png','fig_trout.png','fig_larva.png','fig_bathers.png'];
+ const T1=[[0,0,'0'],[1.1,1.8,'+1.1 to 1.8 °C'],[2.9,4.2,'+2.9 to 4.2 °C']],yrs=['2018','2050','2100'],G=[100,50,5];
+ let h='<div class="wrap"><h1>'+b.title+'</h1><div class="sub">'+b.sub+'</div><div class="water">'+b.water+'</div><div class="wbar"></div><div class="grid"><div class="panel"><div class="ph">'+b.cloud+'</div><div class="pb"><div class="cloudrow"><img src="cloud_t.png" alt=""><div>'+b.cloudt+'</div></div><h3>'+b.how+'</h3><div>'+b.howt+'</div><h3 class="pink">'+b.inlv+'</h3>';
+ rows.forEach((r,i)=>{h+='<div class="rowsq"><span class="n">'+b.rows[i]+'</span><span>'+sq(r[0],r[1],r[2])+'</span></div>'});
+ h+='</div></div><div><div class="panel"><div class="ph">'+b.leg+'</div><div class="pb"><div class="figs">';
+ b.figs.forEach((f,i)=>{h+='<button class="fig" data-i="'+i+'"><img src="'+figF[i]+'" alt="">'+f[0]+'</button>'});
+ h+='</div><div class="info" id="finfo">'+b.tapf+'</div><div class="src">'+b.newl+'</div></div></div><div class="panel" style="margin-top:14px"><div class="ph">'+b.real+'</div><div class="pb"><div class="charts"><div><div class="ct">'+b.c1+'</div><div class="cs">'+b.c1s+'</div>';
+ T1.forEach((r,i)=>{const lo=r[0]/5*100,w=Math.max(2,(r[1]-r[0])/5*100);h+='<div class="brow'+(i===0?' you':'')+'" data-g="1" data-i="'+i+'"><span class="yr">'+yrs[i]+(i===0?' '+b.you:'')+'</span><span class="track"><span class="fill" style="left:'+lo+'%;width:'+w+'%"></span>'+(i>0?'<span class="val">'+r[2]+'</span>':'')+'</span></div>'});
+ h+='<div class="src">'+b.src1+'</div></div><div><div class="ct">'+b.c2+'</div><div class="cs">'+b.c2s+'</div>';
+ G.forEach((v,i)=>{h+='<div class="brow'+(i===0?' you':'')+'" data-g="2" data-i="'+i+'"><span class="yr">'+yrs[i]+(i===0?' '+b.you:'')+'</span><span class="track"><span class="fill" style="left:0;width:'+v+'%"></span><span class="val">'+(i===2?'≤ 5':i===1?'≈ 50':'100')+' %</span></span></div>'});
+ h+='<div class="src">'+b.src2+'</div></div></div><div class="tip" id="ctip">'+b.tapb+'</div></div></div></div></div><button class="go" id="go">▶ '+b.go+'</button><div class="ctl">'+b.ctl+'</div></div>';
+ el.innerHTML=h;el.style.display='block';el.scrollTop=0;
+ el.querySelectorAll('.fig').forEach(f=>f.addEventListener('click',()=>{el.querySelectorAll('.fig').forEach(x=>x.classList.remove('sel'));f.classList.add('sel');const d=b.figs[+f.dataset.i];document.getElementById('finfo').innerHTML='<b>'+d[0]+'</b>: '+d[1]}));
+ el.querySelectorAll('.brow').forEach(r=>r.addEventListener('click',()=>{el.querySelectorAll('.brow').forEach(x=>x.classList.remove('sel'));r.classList.add('sel');const g=r.dataset.g,i=+r.dataset.i;
+  const tip=g==='1'?(i===0?b.c1tip[0]:b.c1tip[i]+' '+T1[i][2]+'. '+b.src1):b.c2tip[i]+'. '+b.src2;document.getElementById('ctip').textContent=yrs[i]+': '+tip}));
+ document.getElementById('go').addEventListener('click',startGame);
+}
+Object.assign(STR.en,{ev_heat:'HEAT WAVE! Rest in the shade!',ev_ship2:'SHIP APPROACHING! Hide in the reeds!',ev_dam:'POWER PLANT: the current pulls you in! Climb the fish ladder!',suck:'SUCKED INTO THE TURBINE!',dam:'POWER PLANT',m_dam:'Dams and power plants block the way for fish. Fish ladders help them swim upstream.'});
+Object.assign(STR.de,{ev_heat:'HITZEWELLE! Ruh dich im Schatten aus!',ev_ship2:'SCHIFF NÄHERT SICH! Versteck dich im Schilf!',ev_dam:'KRAFTWERK: Die Strömung zieht dich an! Nimm die Fischtreppe!',suck:'VON DER TURBINE EINGESOGEN!',dam:'KRAFTWERK',m_dam:'Staustufen und Kraftwerke versperren den Fischen den Weg. Fischtreppen helfen ihnen flussaufwärts.'});
+Object.assign(STR.es,{ev_heat:'¡OLA DE CALOR! ¡Descansa a la sombra!',ev_ship2:'¡SE ACERCA UN BARCO! ¡Escóndete entre los juncos!',ev_dam:'CENTRAL ELÉCTRICA: ¡La corriente te arrastra! ¡Sube por la escala de peces!',suck:'¡ABSORBIDO POR LA TURBINA!',dam:'CENTRAL ELÉCTRICA',m_dam:'Las presas y centrales bloquean el camino de los peces. Las escalas de peces les ayudan a subir el río.'});
+Object.assign(STR.en,{ev_ship2:'SHIP APPROACHING! Hide in the reeds or on a rock!',overheat:'OVERHEATING!',over_heat:'The Water Strider overheated.',over_vortex:'The whirlpools were too much for the Water Strider.',over_ship:'The ship ran over the Water Strider.',whirl:'WHIRLPOOL HITS'});
+Object.assign(STR.de,{ev_ship2:'SCHIFF NÄHERT SICH! Versteck dich im Schilf oder auf einem Felsen!',overheat:'ÜBERHITZUNG!',over_heat:'Der Wasserläufer ist überhitzt.',over_vortex:'Die Strudel waren zu viel für den Wasserläufer.',over_ship:'Das Schiff hat den Wasserläufer überfahren.',whirl:'STRUDEL-TREFFER'});
+Object.assign(STR.es,{ev_ship2:'¡SE ACERCA UN BARCO! ¡Escóndete entre los juncos o en una roca!',overheat:'¡SOBRECALENTAMIENTO!',over_heat:'El zapatero de agua se sobrecalentó.',over_vortex:'Los remolinos fueron demasiado para el zapatero de agua.',over_ship:'El barco arrolló al zapatero de agua.',whirl:'GOLPES DE REMOLINO'});
+function die(k){lives=0;flash=20;overWhy=k;state='over'}
+let LANG='en',langSel=0,flies=0,ckT=0,pop=null,oneT=0,coins=[];
+const tr=k=>(STR[LANG]&&STR[LANG][k])||STR.en[k]||k;
+function pickLang(i){LANG=['en','de','es'][i];document.documentElement.lang=LANG;document.getElementById('hint').textContent=tr('hintkey');state='brief';renderBrief();lock=20}
+function startGame(){if(lock>0)return;document.getElementById('brief').style.display='none';lock=20;newGame()}
+function heart(x,y){const c='#ff2a55';R(x+1,y,2,1,c);R(x+4,y,2,1,c);R(x,y+1,7,2,c);R(x+1,y+3,5,1,c);R(x+2,y+4,3,1,c);R(x+3,y+5,1,1,c);R(x+1,y+1,1,1,'#ff9ab0')}
+let P,fish,trout,swifts,larvae,bathers,bugs,drops,water,lives,boost,t,cam,state,cp,inv,msg,queue,said,coyote,jHeld,respT,temp,caught,restFx,shade,flash;
+let ovh=0,vortHits=0,overWhy='over2',spriteRed=null;
+let SH=null,HT=0,heatA=0,spinT=0,VX=[],shipDone=[false,false],heatDone=[false,false];
+let EV={type:null,t:0,w:0},nextEv=2400,rainA=0,floodRise=0,oilA=0,banner=null,cloudV=0;
+function floorY(){return 160+(100-water)*0.12-floodRise}
+function inGap(x){for(const g of gaps)if(x>=g.a&&x<g.b)return true;return false}
+function reset(full){
+ if(full){lives=3;water=100;caught=0;cp=40;said={};flies=0;shipDone=[false,false];heatDone=[false,false];SH=null;HT=0;heatA=0;VX=[];spinT=0;
+  fish=FI.map(f=>({...f,got:false}));drops=DR.map(d=>({...d,got:false}));bugs=BU.map((b,i)=>({...b,got:false,o:i*20}));coins=CO.map(c=>({...c,got:false}))}
+ trout=TR.map(o=>({...o}));swifts=SW.map(o=>({...o}));larvae=LA.map(l=>({pl:l.pl,x:l.x,d:1,alive:true}));bathers=BA.map(b=>({...b,x:b.a}));
+}
+function endEv(){vortHits=0;EV={type:null,t:0,w:0};nextEv=2400+(Math.random()*1800|0)}
+function spawn(){floodRise=0;ovh=0;vortHits=0;SH=null;HT=0;VX=[];spinT=0;SHIPS.forEach((h,i)=>{if(h.x>cp)shipDone[i]=false});HEATS.forEach((h,i)=>{if(h.x>cp)heatDone[i]=false});P={x:cp,y:floorY(),vx:0,vy:0,face:1,ground:true};inv=90;boost=0;coyote=0;jHeld=false;water=Math.max(water,55);endEv();nextEv=1800+(Math.random()*1800|0)}
+function newGame(){reset(true);t=0;cam=0;queue=[];msg=null;restFx=0;shade=false;flash=0;temp=22;rainA=0;floodRise=0;oilA=0;banner=null;cloudV=0;spawn();state='play';say('start','ICPR report 263');say('hint')}
+function say(k,src){queue.push({k,src:src||'',t:330})}
+
+function makeRed(){const c=document.createElement('canvas');c.width=50;c.height=40;const x=c.getContext('2d');x.drawImage(img.sprite,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='#ff1a0a';x.fillRect(0,0,50,40);spriteRed=c}
+function boot(){makeRed();buildLevel();state='lang';reset(true);t=0;cam=0;queue=[];temp=22;cp=40;spawn();requestAnimationFrame(loop)}
+function advance(){
+ if(lock>0)return;
+ if(state==='brief')return;
+ else if(state==='story'){scr.style.display='none';lock=20;state='done'}
+ else if(state==='over'){lock=20;lives=3;reset(false);spawn();state='play'}
+ else if(state==='done'||state==='oilover'){lock=20;newGame()}
+}
+
+// ---------- update ----------
+function hit(a,b,c,d,e,f,g,h){return a<e+g&&a+c>e&&b<f+h&&b+d>f}
+function hurt(){if(inv>0)return;lives--;flash=10;pop={t:70,x:P.x,y:P.y};if(lives<=0){state='over';overWhy='over2';return}
+ inv=120;P.vy=-3.2;P.vx=-P.face*2.2;P.ground=false}
+function lose(reason){lives--;flash=10;if(lives<=0){state='over';overWhy='over2';return}
+ state='resp';respT=70;respWhy=reason}
+let respWhy='';
+function leap(o,period,dur,amp,hx){const ph=(t+o)%period;if(ph>=dur)return null;const u=ph/dur;return{x:hx+(u-.5)*40,y:floorY()+3-Math.sin(Math.PI*u)*amp,u,ph}}
+function startEvent(force){
+ const r=force?({rain:.1,flood:.5,oil:.9})[force]:Math.random(),allowOil=P.x>1500||force;
+ if(r<.4){EV={type:'rain',t:0,w:0};banner={k:'ev_rain',t:200}}
+ else if(r<(allowOil?.75:1)){EV={type:'flood',t:0,w:200};banner={k:'ev_floodw',t:200}}
+ else{EV={type:'oil',t:0,w:0};banner={k:'ev_ship',t:200}}
+}
+
+function update(){
+ t++;if(lock>0)lock--;if(flash>0)flash--;if(ckT>0)ckT--;if(oneT>0)oneT--;if(pop&&--pop.t<=0)pop=null;if(banner&&--banner.t<=0)banner=null;
+ if(state==='resp'){if(--respT<=0){spawn();state='play'}return}
+ if(state!=='play')return;
+ const fy=floorY();
+ const L=keys.L,R2=keys.R,J=keys.J;
+ // events
+ if(EV.type===null){if(--nextEv<=0)startEvent()}
+ else if(EV.type==='rain'){EV.t++;if(EV.t>1500){endEv();if(Math.random()<.5){EV={type:'flood',t:0,w:200};banner={k:'ev_floodw',t:200}}}}
+ else if(EV.type==='flood'){EV.t++;if(EV.t===EV.w)banner={k:'ev_flood',t:200};if(EV.t>EV.w+840)endEv()}
+ else if(EV.type==='oil'){EV.t++;if(EV.t===200){banner={k:'ev_oil',t:240};flash=20}if(EV.t>200)oilA=Math.min(1,(EV.t-200)/240);if(EV.t>=540){state='oilover';return}}
+ rainA+=((EV.type==='rain'?1:0)-rainA)*.02;
+ const floodOn=EV.type==='flood'&&EV.t>EV.w&&EV.t<=EV.w+840;
+ floodRise+=((floodOn?16:0)-floodRise)*.02;
+ if(HT>0)HT--;heatA+=((HT>0?1:0)-heatA)*.03;
+ if(boost>0)boost--;
+ let mv=(boost>0?2.9:1.9)*(1-.3*heatA);if(spinT>0){mv=4.5;spinT--}
+ const ac=.24-.1*rainA;
+ if(L){P.vx-=ac;P.face=-1}if(R2){P.vx+=ac;P.face=1}
+ if(!L&&!R2)P.vx*=P.ground?.78+.15*rainA:.95;
+ P.vx-=.06*rainA;
+ P.vx=Math.max(-mv,Math.min(mv,P.vx));
+ if(J&&!jHeld&&(P.ground||coyote>0)){P.vy=-5.7;P.ground=false;coyote=0}
+ jHeld=J;
+ if(!J&&P.vy<-2.6)P.vy=-2.6;
+ P.vy+=.3;if(P.vy>7)P.vy=7;
+ const prev=P.y,wasG=P.ground;
+ P.x+=P.vx;P.y+=P.vy;
+ P.ground=false;
+ if(P.vy>=0){
+  for(const pl of plats){if(P.x+7>pl.x&&P.x-7<pl.x+pl.w&&prev<=pl.y+.5&&P.y>=pl.y){P.y=pl.y;P.vy=0;P.ground=true;break}}
+  if(!P.ground&&!inGap(P.x)&&P.y>=fy){P.y=fy;P.vy=0;P.ground=true;if(floodOn)P.x-=2.5}
+ }
+ if(P.x<10){P.x=10;P.vx=0}if(P.x>WORLD-10){P.x=WORLD-10;P.vx=0}
+ if(wasG&&!P.ground&&P.vy>=0)coyote=6;else if(coyote>0)coyote--;
+ if(P.y>250){lose('swept');return}
+ for(const c of CPS)if(P.x>c&&cp<c){cp=c;ckT=150;water=Math.min(100,water+15)}
+ // special set pieces
+ for(let i=0;i<SHIPS.length;i++)if(!shipDone[i]&&P.x>SHIPS[i].x){shipDone[i]=true;SH={t:0};banner={k:'ev_ship2',t:220}}
+ for(let i=0;i<HEATS.length;i++)if(!heatDone[i]&&P.x>HEATS[i].x){heatDone[i]=true;HT=900;banner={k:'ev_heat',t:220}}
+ if(!said.dam&&P.x>7400){said.dam=1;banner={k:'ev_dam',t:260};say('dam')}
+ const onFloor=P.ground&&P.y>=fy-3&&!inGap(P.x);
+ if(P.x>7700&&P.x<8000&&onFloor)P.x+=1.1;
+ if(P.y>100&&P.x>8020&&P.x<8152){P.x=P.x<8086?8020:8152;P.vx=0}
+ if(onFloor&&Math.abs(P.x-8010)<12){lose('suck');return}
+ if(SH){SH.t++;const hid=onFloor&&REEDS.some(r=>Math.abs(P.x-r)<20);if(SH.t>=240&&SH.t<420&&onFloor&&!hid){const bsx=-80+(SH.t-240)*(W+160)/180,px2=P.x-cam;if(px2>bsx-56&&px2<bsx+66){die('over_ship');return}}if(SH.t>=430)SH=null}
+ if(floodOn){if(t%90===0&&VX.length<4)VX.push({x:P.x+(Math.random()<.5?-1:1)*(50+Math.random()*110),t:300});
+  if(onFloor&&spinT<=0)for(const v of VX)if(Math.abs(P.x-v.x)<18){P.vy=-6.5;P.vx=(Math.random()<.5?-1:1)*3.5;P.ground=false;spinT=45;vortHits++;if(vortHits>=3){die('over_vortex');return}break}}
+ VX=VX.filter(v=>--v.t>0&&EV.type==='flood');
+ if(P.x<10)P.x=10
+ // water, shade, rest
+ shade=false;for(const tr of trees)if(Math.abs(P.x-tr.x)<24&&P.y<tr.y+6)shade=true;
+ let rest=false;if(P.ground&&Math.abs(P.vx)<.3&&!J)for(const p of pads)if(Math.abs(P.x-p)<16&&P.y>=fy-1)rest=true;
+ if(rest){water=Math.min(100,water+.1);restFx++}else restFx=0;
+ if(!shade&&!rest)water-=100/(300*60)*(1+.5*P.x/FLAG)*(1+4*heatA);
+ if(water<=0){water=0;lose('dry');return}
+ if(heatA>.5&&!shade&&!rest)ovh=Math.min(1,ovh+1/420);else ovh=Math.max(0,ovh-1/120);
+ if(ovh>=1){die('over_heat');return}
+ const tt=22+5*Math.min(1,P.x/FLAG)+4*heatA-(shade?1:0);temp+=(tt-temp)*.05;
+ // messages (only while standing still)
+ if(!said.munot&&P.x>330){said.munot=1;say('munot')}
+ if(!said.falls&&P.x>GAP0-300){said.falls=1;say('falls')}
+ if(!said.laufen&&P.x>GAP1+80){said.laufen=1;say('laufen')}
+ const still=P.ground&&Math.abs(P.vx)<.3&&!L&&!R2&&!J;
+ if(!msg&&queue.length&&still)msg=queue.shift();
+ if(msg&&still&&--msg.t<=0)msg=null;
+ cloudV=Math.max(0,Math.min(1,cloudV+((msg&&still)?.12:-.12)));
+ // pickups
+ const px=P.x-8,py=P.y-13;
+ for(const f of fish){if(f.got)continue;const l=leap(f.o,170,60,55,f.x);if(l&&hit(px,py,16,13,l.x-6,l.y-4,12,8)){f.got=true;caught++;if(!said.fish){said.fish=1;say('fish','ICPR report 263')}}}
+ for(const d of drops)if(!d.got&&hit(px,py,16,13,d.x-6,d.y-8,12,12)){d.got=true;water=Math.min(100,water+25);if(!said.glacier){said.glacier=1;say('glacier','GLAMOS, SCNAT')}}
+ for(const c of coins)if(!c.got&&Math.abs(c.x-P.x)<20&&hit(px,py,16,13,c.x-6,c.y-6,12,12)){c.got=true;flies++;if(flies%20===0){lives=Math.min(5,lives+1);oneT=120}}
+ for(const b of bugs)if(!b.got&&hit(px,py,16,13,b.x-6,b.y-6+Math.sin((t+b.o)*.08)*4,12,10)){b.got=true;boost=300}
+ // enemies
+ if(inv>0)inv--;
+ for(const tr of trout){if(Math.abs(tr.x-P.x)>60)continue;const l=leap(tr.o,tr.p,55,60,tr.x);if(l&&hit(px,py,16,13,l.x-9,l.y-4,18,9))hurt()}
+ for(const s of swifts){s.cx=s.x+Math.sin((t+s.o)*s.v)*s.r;s.cy=96+Math.sin((t+s.o)*.05)*22;if(Math.abs(s.cx-P.x)<30&&hit(px,py,16,13,s.cx-8,s.cy-4,16,8))hurt()}
+ for(const l of larvae){if(!l.alive)continue;l.x+=l.d*.4;if(l.x>l.pl.x+l.pl.w-10)l.d=-1;if(l.x<l.pl.x+10)l.d=1;
+  if(hit(px,py,16,13,l.x-7,l.pl.y-8,14,8)){if(P.vy>0&&prev<=l.pl.y-5){l.alive=false;P.vy=-4.2}else hurt()}}
+ for(const b of bathers){b.x+=b.d*.5;if(b.x>b.b)b.d=-1;if(b.x<b.a)b.d=1;
+  if(hit(px,py,16,13,b.x-12,fy-16,24,16))hurt()}
+ if(state==='over')return;
+ if(P.x>=FLAG){state='story';scrimg.src=files.story;scr.style.display='flex';lock=30}
+ cam=Math.max(0,Math.min(WORLD-W,P.x-150));
+}
+
+// ---------- drawing ----------
+function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+function T(s,x,y,sz,c,al,o){ctx.font='bold '+sz+'px "Courier New",monospace';ctx.textAlign=al||'left';ctx.fillStyle=o||'#000';
+ for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1],[1,1]])ctx.fillText(s,x+dx,y+dy);ctx.fillStyle=c;ctx.fillText(s,x,y)}
+function hill(cx,base,hw,h,c1,c2){for(let i=0;i<h;i+=3){const w=hw*(1-i/h);R(cx-w,base-i,w,3,c1);R(cx,base-i,w,3,c2)}}
+function wrap(s,w){const out=[];let line='';for(const wd of s.split(' ')){const tst=line?line+' '+wd:wd;if(ctx.measureText(tst).width>w&&line){out.push(line);line=wd}else line=tst}out.push(line);return out}
+function cloudPuff(x,y,s){R(x,y,24*s,6*s,'#fff');R(x+4*s,y-4*s,14*s,4*s,'#fff');R(x+8*s,y+6*s,12*s,2*s,'#d8f0ff')}
+
+
+function house(x,y,w,h,wall,roof){R(x,y-h,w,h,wall);for(let r=0;r<(w>>1);r+=2)R(x-1+r,y-h-1-(r>>1)-1,w+2-2*r,2,roof);R(x+(w>>1)-1,y-h+3,2,3,'#6a4a22');R(x+1,y-4,2,4,'#6a4a22')}
+function drawBG(it,sx,fy){
+ let sd=it.s;const rn=()=>{sd=(sd*1664525+1013904223)>>>0;return sd/4294967296};
+ const k=it.k;
+ if(k==='village'||k==='church'){
+  hill(sx,fy+10,90,28,'#3aa83a','#2a8a2a');
+  const walls=['#f5e6c8','#f0d090','#e8a0a0','#ffffff'],roofs=['#c0392b','#8a3a1a','#a04030'];
+  for(let i=0;i<5;i++){const w=14+(rn()*8|0),h=10+(rn()*7|0);house(sx-52+i*21,fy-14,w,h,walls[(rn()*4)|0],roofs[(rn()*3)|0])}
+  if(k==='church'){R(sx-4,fy-50,8,36,'#f5e6c8');for(let r=0;r<4;r++)R(sx-4+r,fy-54-r*2,8-2*r,2,'#c0392b');R(sx-1,fy-66,2,8,'#444');R(sx-3,fy-63,6,2,'#444');R(sx-2,fy-44,4,6,'#6a4a22')}
+ }else if(k==='forest'){
+  hill(sx,fy+10,95,24,'#0d6e22','#0a5a1a');
+  for(let i=0;i<12;i++){const tx=sx-70+i*12+(rn()*5|0),th=14+(rn()*8|0);for(let r=0;r<th;r+=3)R(tx-(th-r)/3,fy-14-th+r,(th-r)*2/3+2,3,i%2?'#0a5a1a':'#127a2a')}
+ }else{
+  hill(sx,fy+10,85,38,'#7ac043','#5a9a30');
+  for(let i=4;i<34;i+=6){const w=85*(1-i/38);R(sx-w,fy+10-i-2,w*2,1,'#3a7a20')}
+ }
+}
+function drawWorld(){
+ const fy=floorY(),C=Math.round(cam),dd=Math.min(1,P.x/FLAG),hc1=mix('#0a8a2a','#8c8c34',dd),hc2=mix('#0f6a22','#6c6c26',dd);
+ // sky
+ R(0,0,W,70,'#3cb4ff');R(0,70,W,50,'#5cc4ff');R(0,120,W,60,'#8fd8ff');
+ for(let i=0;i<6;i++)cloudPuff(((i*190-cam*.15-t*.05)%(W+200)+W+200)%(W+200)-40,34+(i%3)*22,1.3);
+ // far hills
+ for(let i=-1;i<9;i++){const cx=i*170-(cam*.3%170)+60;hill(cx,fy+10,95,60+(i%3)*14,hc1,hc2)}
+ for(const it of BG){const sx=(it.x-cam)*.6+102;if(sx<-100||sx>W+100)continue;drawBG(it,sx,fy)}
+ // Munot
+ let bx=250-cam*.6;
+ hill(bx,fy+10,100,78,'#18a828','#0f7e1f');
+ R(bx-38,76,76,32,'#7a5a2a');R(bx-36,78,72,28,'#f1d49a');
+ for(let i=0;i<9;i++)R(bx-36+i*8,71,5,7,'#f1d49a');
+ R(bx-13,46,26,32,'#7a5a2a');R(bx-11,48,22,30,'#f6dfae');
+ for(let i=0;i<4;i++)R(bx-11+i*6,43,4,5,'#f6dfae');
+ R(bx-1,24,2,22,'#333');R(bx+1,24,10,6,'#e0103c');
+ for(let i=0;i<4;i++)R(bx-30+i*17,88,5,8,'#6a4a22');
+ R(bx-3,58,6,8,'#6a4a22');
+ if(true){T(tr('munot'),bx,126,9,'#fff','center')}
+ // Laufen castle on cliff
+ const lx=(LAUFEN_X-cam)*.6+102;
+ hill(lx,fy+10,90,80,'#8a6a3a','#6a4a22');
+ R(lx-26,58,52,38,'#5a3a1a');R(lx-24,60,48,34,'#f3e3c3');
+ R(lx-10,30,20,30,'#5a3a1a');R(lx-8,32,16,28,'#f6ecd2');
+ for(let i=0;i<5;i++)R(lx-24+i*11,55,6,5,'#f3e3c3');
+ for(let i=0;i<8;i++)R(lx-12+i*3,22+(i<4?(3-i)*2:(i-4)*2)+2,3,10-(i<4?(3-i)*2:(i-4)*2),'#c0392b');
+ R(lx-1,8,2,16,'#333');R(lx+1,8,9,5,'#e0103c');R(lx-14,70,6,9,'#6a4a22');R(lx+8,70,6,9,'#6a4a22');
+ T(tr('laufen'),lx,124,9,'#fff','center');
+ // falls curtain (world coords)
+ const fx=GAP0-10-cam;
+ R(fx-8,96,14,70,'#6b6b78');R(fx+(GAP1-GAP0)+14,96,14,70,'#6b6b78');
+ R(fx,98,GAP1-GAP0+20,6,'#2d7fd0');
+ for(let i=0;i<(GAP1-GAP0+20)/7;i++){const c=['#ffffff','#cfeaff','#8fd0ff'][(i+Math.floor(t/5))%3];R(fx+i*7,104,7,fy-104,c)}
+ T(tr('falls'),fx+(GAP1-GAP0)/2+10,90,9,'#fff','center');
+ // ship
+ if(EV.type==='oil'){const sx=W+80-1.5*EV.t,y=fy;
+  R(sx-60,y-12,120,12,'#1c1c24');R(sx-60,y-4,120,4,'#c0392b');R(sx-66,y-10,8,10,'#1c1c24');R(sx+58,y-10,6,10,'#1c1c24');
+  ['#e0a020','#2a7fd0','#20a060','#d04040'].forEach((c,i)=>R(sx-52+i*20,y-22,18,10,c));
+  R(sx+34,y-34,20,22,'#eee');R(sx+38,y-30,4,4,'#335');R(sx+46,y-30,4,4,'#335');R(sx+40,y-44,8,10,'#c0392b');
+  R(sx+42+((t>>2)&3),y-50-((t>>1)%10),6,5,'rgba(90,90,90,.7)');
+  if(EV.t>=200){const k=Math.min(70,EV.t-200);if(k<70){R(sx-20,y-30-k/3,40+k/2,26,'#ff9020');R(sx-10,y-34-k/3,20+k/3,20,'#ffe040')}R(sx+10,y-70-(t>>1)%20,14,50,'rgba(20,20,20,.85)')}}
+ // passenger boat
+ if(SH&&SH.t>=240&&SH.t<420){const sx=-80+(SH.t-240)*(W+160)/180,y=fy;
+  R(sx-50,y-10,100,10,'#f4f4f8');R(sx-50,y-4,100,3,'#2a7fd0');R(sx+46,y-8,10,8,'#f4f4f8');
+  R(sx-40,y-24,80,14,'#e8e8f0');for(let i=0;i<8;i++)R(sx-36+i*9,y-21,6,5,'#6ab0ff');
+  R(sx-30,y-32,60,8,'#c0392b');R(sx+10,y-40,4,8,'#444');R(sx-1,y-48,2,10,'#333');R(sx+1,y-48,8,5,'#e0103c');
+  for(let i=0;i<5;i++)R(sx+52+i*5,y-2-(i&1)*2,5,3,'#fff')}
+ // water
+ R(0,fy,W,H-fy,'#1a66d8');R(0,fy,W,4,'#3c9cff');R(0,fy+4,W,2,'#2a7fe8');
+ for(let y=fy+10,r=0;y<H;y+=14,r++)for(let x=-(Math.round(cam*.8+t*.3)%48)+(r%2)*24;x<W;x+=48)R(x,y,12,2,'#0f4fb0');
+ if(floodRise>.5)R(0,fy,W,H-fy,'rgba(150,100,45,'+(.5*floodRise/16)+')');
+ if(oilA>0){R(0,fy,W,H-fy,'rgba(6,6,16,'+(.93*oilA)+')');ctx.globalAlpha=oilA;for(let x=-(t%40);x<W;x+=40){R(x,fy+6,18,1,'#6a3ad0');R(x+10,fy+14,14,1,'#20a0a0')}ctx.globalAlpha=1;
+  if(oilA>.3)for(let i=0;i<8;i++){const x=(i*53+20)%W;R(x,fy-2,10,4,'#cfcfd8');R(x+6,fy-3,3,3,'#555')}}
+ {const x=8016-cam;if(x>-220&&x<W+60){R(x,88,140,fy+10-88,'#8d94a3');for(let i=0;i<140;i+=14)R(x+i,88,2,fy+10-88,'#737a89');R(x,85,140,3,'#ffd23c');T(tr('dam'),x+70,118,9,'#fff','center');
+   const ix=8000-cam;R(ix,fy-16,16,16,'#1a1a22');for(let k=0;k<3;k++)R(ix+2,fy-14+((t>>1)+k*4)%12,12,2,'#999');R(ix,fy-18,16,2,'#ffd23c');
+   for(let i=0;i<5;i++){const ax=7720+((t*1.2+i*56)%280)-cam;T('>',ax,fy+12,9,'#fff','center')}}}
+ for(const v of VX){const x=v.x-cam;if(x<-30||x>W+30)continue;R(x-6,fy+1,12,5,'#0a3a8a');for(let k=0;k<9;k++){const a=t*.25+k*.7,r=2+k*1.5;R(x+Math.cos(a)*r*1.8,fy+3+Math.sin(a)*r*.45,3,2,'#fff')}}
+ // platforms
+ for(const p of plats){const x=p.x-cam;if(x>W||x+p.w<0)continue;const bot=fy+10;
+  if(p.t==='bank'){R(x,p.y,p.w,bot-p.y,'#9a5a1c');for(let yy=p.y+6,r=0;yy<bot;yy+=8,r++){R(x,yy,p.w,1,'#5a3410');for(let xx=(r%2)*8;xx<p.w;xx+=16)R(x+xx,yy,1,8,'#5a3410')}
+   R(x,p.y,p.w,5,'#00b020');R(x,p.y,p.w,2,'#58e060');R(x,p.y+5,p.w,1,'#006010');if(water<60)R(x,p.y+5,p.w,3,'#8a6a40')}
+  else if(p.t==='ladder'){R(x,p.y,p.w,bot-p.y,'#9aa0ac');R(x,p.y,p.w,4,'#3c9cff');R(x,p.y+4,3,bot-p.y-4,'#737a89');R(x+p.w-3,p.y+4,3,bot-p.y-4,'#737a89')}
+  else{R(x+2,p.y,p.w-4,bot-p.y,'#8a8a98');R(x,p.y+3,p.w,bot-p.y-3,'#8a8a98');R(x+2,p.y,p.w-4,3,'#b8b8c4');R(x+4,p.y+6,6,2,'#6a6a78');R(x+p.w-12,p.y+12,6,2,'#6a6a78');R(x,p.y+3,2,bot-p.y-3,'#5a5a68');
+   if(p.t==='big'){R(x+26,p.y-10,3,10,'#6a3a10');R(x+18,p.y-20,19,11,'#00a800');R(x+22,p.y-24,11,5,'#00a800')}}}
+ // trees
+ for(const tr of trees){const x=tr.x-cam;if(x<-20||x>W+20)continue;R(x-2,tr.y-16,5,16,'#7a3a10');R(x-12,tr.y-34,25,16,'#00a800');R(x-7,tr.y-40,15,8,'#00a800');R(x-12,tr.y-22,25,3,'#007800')}
+ // checkpoints
+ for(const c of CPS){const x=c-cam,on=cp>=c;R(x,fy-34,2,34,'#ddd');R(x+2,fy-34,14,9,on?'#20c040':'#e8e8e8');R(x+2,fy-34,14,2,on?'#70ff90':'#fff');R(x-4,fy-3,10,3,'#888')}
+ // lily pads
+ for(const p of pads){const x=p-cam;if(x<-20||x>W+20)continue;R(x-15,fy-1,30,4,'#00a020');R(x-11,fy-3,22,2,'#00a020');R(x+4,fy-7,5,5,'#ff70c8');R(x-3,fy,10,1,'#006010')}
+ if(restFx>0){T('Z',P.x-cam+8,P.y-26-(restFx/8%8),10,'#fff');}
+ // flag
+ const fl=FLAG-cam;R(fl,fy-76,3,76,'#ddd');R(fl+3,fy-76,22,14,'#e0103c');R(fl+3,fy-76,22,2,'#ff6080');
+ R(fl-6,fy-4,15,4,'#888');
+ T(tr('sea'),fl-70,fy-60,8,'#ffd23c','center');
+ // fish
+ for(const f of fish){if(f.got)continue;const l=leap(f.o,170,60,55,f.x);
+  if(l){const x=l.x-cam,d=l.u<.5?1:-1;R(x-6,l.y-3,12,6,'#b8b8c4');R(x-5,l.y-3,10,2,'#d8d8e0');R(x-2,l.y-6,5,3,'#9b6bd6');R(x-d*8,l.y-3,3,6,'#9b6bd6');R(x+d*3,l.y-2,2,2,'#111');
+   R(x-5+d*0,fy,10,1,'#fff')}
+  else{const ph=(t+f.o)%170;if(ph>150)R(f.x-cam-6,fy+1,12,2,'#bfe6ff')}}
+ // trout
+ for(const tr of trout){const l=leap(tr.o,tr.p,55,60,tr.x);const ph=(t+tr.o)%tr.p;
+  if(l){const x=l.x-cam,d=l.u<.5?1:-1;R(x-9,l.y-4,18,8,'#d9b08c');R(x-9,l.y-1,18,3,'#e07070');R(x-d*11,l.y-4,4,8,'#b07050');R(x+d*6,l.y-3,3,3,'#fff');R(x+d*7,l.y-2,1,1,'#111');R(x+d*9,l.y,3,3,'#c01030');R(x-2,l.y-3,1,1,'#903030');R(x+2,l.y+1,1,1,'#903030')}
+  else if(ph>tr.p-35){const x=tr.x-cam;const k=(ph-(tr.p-35))%12<6;R(x-10,fy+1,20,2,'#fff');if(k)R(x-14,fy+3,28,1,'#bfe6ff')}}
+ // larvae
+ for(const l of larvae){if(!l.alive)continue;if(l.x-cam<-20||l.x-cam>W+20)continue;const x=l.x-cam,y=l.pl.y;R(x-7,y-7,14,6,'#6b4a1e');R(x-5,y-8,10,2,'#8b6a2e');R(x+(l.d>0?4:-7),y-8,3,3,'#30c030');
+  for(let i=-1;i<=1;i++){R(x+i*4,y-2,1,2+((t>>3)+i&1),'#3a2810')}R(x-l.d*8,y-8,3,2,'#3a2810')}
+ // bather
+ for(const bt of bathers){const x=bt.x-cam,y=fy;if(x<-30||x>W+30)continue;R(x-12,y-6,24,6,'#e0004c');R(x-8,y-8,16,2,'#e0004c');R(x-6,y-5,12,3,'#1a66d8');R(x-3,y-14,6,6,'#f4b08a');R(x-3,y-15,6,2,'#5a3a1a');
+  R(x-10,y-13+((t>>4)&1)*2,2,6,'#f4b08a');R(x+8,y-13+(1-((t>>4)&1))*2,2,6,'#f4b08a');for(let i=0;i<4;i++)R(x-12+i*7,y,4,2,'#fff')}
+ // swifts
+ for(const s of swifts){const x=s.cx-cam,y=s.cy,up=(t>>3)&1;R(x-2,y-1,5,4,'#1a1a28');R(x+(Math.cos((t+s.o)*s.v)>0?3:-5),y-1,3,2,'#e8e8e8');
+  for(let i=1;i<=9;i++){const o=up?-(i>>1):(i>>1);R(x-2-i,y-1+o,1,2,'#2a2a3a');R(x+2+i,y-1+o,1,2,'#2a2a3a')}}
+ // flies (coins)
+ for(const c of coins){if(c.got)continue;const x=c.x-cam;if(x<-10||x>W+10)continue;const y=c.y+Math.sin((t+c.o)*.09)*3,w=(t>>2)&1;R(x-2,y-1,5,4,'#9be000');R(x-1,y-2,3,1,'#c8ff50');R(x-4,y-4+w*2,3,3,'#fff');R(x+2,y-4+w*2,3,3,'#fff');R(x+1,y,1,1,'#222')}
+ // bugs
+ for(const b of bugs){if(b.got)continue;const x=b.x-cam,y=b.y+Math.sin((t+b.o)*.08)*4,w=(t>>2)&1;R(x-1,y,5,3,'#ffd23c');R(x+4,y,2,2,'#ff8c1a');R(x-2,y-3+w*2,3,2,'#fff');R(x+2,y-3+w*2,3,2,'#fff');if((t>>4)&1)R(x-5,y-5,1,1,'#fff')}
+ // drops
+ for(const d of drops){if(d.got)continue;const x=d.x-cam,y=d.y+Math.sin(t*.07+d.x)*3;R(x-1,y-8,2,2,'#a8e4ff');R(x-2,y-6,4,2,'#a8e4ff');R(x-4,y-4,8,6,'#a8e4ff');R(x-3,y+2,6,2,'#a8e4ff');R(x-3,y-3,2,2,'#fff');R(x+1,y,2,2,'#2a7fe8');R(x-4,y-4,8,1,'#5aa8e8');R(x-5,y-2,1,4,'#5aa8e8');R(x+4,y-2,1,4,'#5aa8e8')}
+ // player
+ if(state==='play'||state==='resp'||state==='over'){
+  const blink=inv>0&&(t>>2)&1;
+  if(!blink&&!(state==='resp')){
+   const x=Math.round(P.x-cam),bob=P.ground&&Math.abs(P.vx)>.4?((t>>3)&1):0;
+   ctx.save();ctx.translate(x,Math.round(P.y)-9-bob);ctx.scale(P.face,1);if(spinT>0)ctx.rotate(spinT*.5);
+   ctx.drawImage(img.sprite,-15,-12,30,24);if(ovh>.02&&spriteRed){ctx.globalAlpha=Math.min(1,ovh*1.1);ctx.drawImage(spriteRed,-15,-12,30,24);ctx.globalAlpha=1}ctx.restore();
+   if(P.ground&&P.y>=fy-1&&!inGap(P.x)){R(x-14,fy,28,1,'#bfe6ff');R(x-8+((t>>3)&3)*3,fy+2,6,1,'#7fc0ff')}
+   if(boost>0&&(t>>1)&1){R(x-P.face*20,P.y-14,8,1,'#fff');R(x-P.face*24,P.y-8,10,1,'#ffd23c')}}
+ }
+ // reeds (in front)
+ for(const rx of REEDS){const x=rx-cam;if(x<-30||x>W+30)continue;for(let k=0;k<9;k++){const h=30+(k*7%12),sw=Math.round(Math.sin(t*.05+k)*1);R(x-18+k*4+sw,fy-h,2,h+2,'#2a8a2a');if(k%2)R(x-19+k*4+sw,fy-h-6,4,8,'#6a3a10')}}
+ // gap foam (front)
+ for(const g of gaps){const x0=g.a-cam,gw=g.b-g.a;if(x0>W||x0+gw<0)continue;R(x0,fy,gw,H-fy,'#cfeaff');
+  for(let i=0;i<gw;i+=10){const b=3+Math.abs(Math.sin((i+t*2)*.12))*6;R(x0+i,fy-b+2,9,b,'#fff')}
+  for(let i=0;i<gw;i+=14)R(x0+i+((t>>2)%14),fy+10+((i*7)%30),8,3,'#8fd0ff');
+  for(let i=0;i<9;i++){const sx=x0+((i*41+t*1.3)%gw);R(sx,fy-12-((t*2+i*13)%30),2,2,'#fff')}}
+}
+function drawFX(){
+ if(heatA>.02){R(0,0,W,H,'rgba(255,130,0,'+(.22*heatA)+')');ctx.globalAlpha=heatA;R(318,26,28,28,'#fff59a');R(322,22,20,4,'#fff59a');ctx.globalAlpha=.25*heatA;ctx.fillStyle='#fff';for(let k=0;k<10;k++)ctx.fillRect((k*41+t)%W,80+(k*13)%80,30,1);ctx.globalAlpha=1}
+ if(rainA>.02){R(0,0,W,H,'rgba(25,35,70,'+(.42*rainA)+')');ctx.fillStyle='rgba(210,225,255,'+(.8*rainA)+')';for(let i=0;i<90;i++){const x=(i*47+t*2.5)%(W+20)-10,y=(i*31+t*11)%H;ctx.fillRect(Math.round(x),Math.round(y),1,6)}
+  if(t%420<3&&rainA>.5)R(0,0,W,H,'rgba(255,255,255,.35)')}
+ if(oilA>0){const fy=floorY();R(0,fy,W,H-fy,'rgba(6,6,16,'+(.8*oilA)+')');R(0,0,W,H,'rgba(30,12,0,'+(.3*oilA)+')')}
+}
+function drawOil(){R(0,0,W,H,'#0a0a12');T(tr('oil_over'),W/2,88,14,'#ff5050','center');T(tr('oil_over2'),W/2,112,10,'#fff','center');T(tr('again2'),W/2,150,9,'#ffd23c','center')}
+
+function drawHUD(){
+ R(0,0,W,20,'#14142a');
+ T(tr('lives'),4,14,9,'#fff');for(let i=0;i<Math.max(lives,0);i++)heart(40+i*11,7);
+ R(96,4,86,12,'#fff');R(98,6,82,8,'#1a1a3a');
+ R(98,6,Math.max(0,water)*.82,8,water<25&&(t>>3)&1?'#ff4040':'#3cb4ff');
+ T(tr('time'),188,14,8,'#3cb4ff');
+ T(tr('fish')+' '+caught+'/6',262,14,9,'#fff');T(tr('flies')+' '+flies,318,14,9,'#9be000');
+ // thermometer
+ const tx=366,tf=Math.max(0,Math.min(1,(temp-20)/12)),th=Math.round(tf*96);
+ T(Math.round(temp)+'°C',tx,34,10,'#fff','center');
+ R(tx-5,40,10,102,'#fff');R(tx-3,42,6,98,'#222');R(tx-3,140-th,6,th,'#ff8c1a');
+ for(let i=0;i<6;i++)R(tx-8,44+i*16,3,1,'#fff');
+ R(tx-8,140,16,14,'#fff');R(tx-6,142,12,10,'#ff8c1a');
+ {const bx0=14,bw0=330,pr=Math.min(1,P.x/FLAG);R(bx0,23,bw0,6,'#14142a');R(bx0+1,24,bw0-2,4,'#2a2a50');R(bx0+1,24,(bw0-2)*pr,4,'#3cb4ff');
+ for(const c of CPS)R(bx0+bw0*c/FLAG,22,2,8,cp>=c?'#20c040':'#fff');
+ R(bx0+bw0-2,20,4,11,'#e0103c');R(bx0+(bw0-6)*pr,20,6,11,'#ffb800');R(bx0+(bw0-6)*pr+1,21,4,2,'#fff')}
+ if(shade)T(tr('shade'),W/2,160,9,'#9bff9b','center');
+ if(ckT>0)T(tr('cp'),W/2,148,11,'#70ff90','center');
+ if(oneT>0)T(tr('oneup'),W/2,132,14,'#ff6a8a','center');
+ if(pop)T(tr('ouch'),pop.x-cam,pop.y-36-(70-pop.t)/3,10,'#ff5050','center');
+ if(ovh>.02){R(W/2-42,176,84,10,'#fff');R(W/2-40,178,80,6,'#3a0a0a');R(W/2-40,178,80*ovh,6,ovh>.7&&(t>>2)&1?'#fff':'#ff2a20');T(tr('overheat'),W/2,172,9,'#ff6a50','center')}
+ if(vortHits>0&&EV.type==='flood')T(tr('whirl')+' '+vortHits+'/3',W/2,160,9,'#8fd0ff','center')
+ if(boost>0)T(tr('boost'),W/2,172,10,'#ffd23c','center');
+ if(t<240&&state==='play'){ctx.globalAlpha=t>200?(240-t)/40:1;T(tr('title'),8,100,16,'#ffb800');T(tr('sub'),8,114,10,'#fff');ctx.globalAlpha=1}
+ if(msg&&cloudV>0){
+  const a=cloudV;ctx.globalAlpha=a;
+  ctx.font='bold 11px "Courier New",monospace';
+  const bx=12,by=34,bw=332,lines=wrap(tr('m_'+msg.k),bw-62),bh=20+lines.length*13+(msg.src?11:3);
+  R(bx+4,by+4,bw,bh,'#000');R(bx,by,bw,bh,'#fdf3dc');R(bx,by,bw,14,'#2a7fd0');
+  T(tr('cloud'),bx+bw/2,by+11,10,'#fff','center');
+  ctx.drawImage(img.cloud,bx+5,by+19,44,34);
+  ctx.font='bold 11px "Courier New",monospace';ctx.textAlign='left';ctx.fillStyle='#111';
+  lines.forEach((l,i)=>ctx.fillText(l,bx+56,by+27+i*13));
+  if(msg.src){ctx.font='bold 8px "Courier New",monospace';ctx.fillStyle='#666';ctx.fillText(tr('source')+' '+msg.src,bx+56,by+bh-4)}
+  ctx.globalAlpha=1}
+ if(banner){ctx.globalAlpha=Math.min(1,banner.t/20);R(0,80,W,26,'rgba(0,0,0,.65)');T(tr(banner.k),W/2,98,9,'#ffe070','center');ctx.globalAlpha=1}
+ if(state==='resp'){R(0,88,W,40,'rgba(0,0,0,.6)');T(respWhy==='dry'?tr('dry'):respWhy==='suck'?tr('suck'):tr('swept'),W/2,112,16,'#ff5050','center');T(tr('left')+lives,W/2,124,10,'#fff','center')}
+ if(flash>0){ctx.globalAlpha=flash/20;R(0,0,W,H,'#ff0000');ctx.globalAlpha=1}
+}
+
+function drawEnd(over){
+ R(0,0,W,H,'#14142a');
+ if(over){T(tr('over'),W/2,80,26,'#ff5050','center');T(tr(overWhy),W/2,112,10,'#fff','center');T(tr('retry'),W/2,150,9,'#ffd23c','center')}
+ else{T(tr('done'),W/2,60,20,'#ffb800','center');T(tr('done2'),W/2,84,12,'#fff','center');
+  T(tr('caught')+caught+tr('of'),W/2,106,12,'#3cb4ff','center');T(tr('flies2')+flies,W/2,124,12,'#9be000','center');T(tr('next'),W/2,146,10,'#fff','center');T(tr('again'),W/2,172,10,'#ffd23c','center')}
+}
+function drawLang(){
+ R(0,0,W,H,'#14142a');R(0,160,W,56,'#1a66d8');R(0,160,W,3,'#3c9cff');
+ T('WATER STRIDER',W/2,52,24,'#ffb800','center');
+ T('Language · Sprache · Idioma',W/2,74,10,'#fff','center');
+ ['ENGLISH','DEUTSCH','ESPAÑOL'].forEach((n,i)=>{const y=88+i*30;R(112,y,160,24,i===langSel?'#2a7fd0':'#26264a');R(112,y,160,2,'#fff');T(n,W/2,y+17,13,'#fff','center')});
+ ctx.drawImage(img.sprite,30,126,50,40)
+}
+let last=0,acc=0;
+function loop(ts){
+ acc+=Math.min(100,ts-last);last=ts;
+ while(acc>=16.67){update();acc-=16.67}
+ if(state==='lang')drawLang();
+ else if(state==='over')drawEnd(true);
+ else if(state==='done')drawEnd(false);
+ else if(state==='oilover')drawOil();
+ else{drawWorld();drawFX();drawHUD()}
+ requestAnimationFrame(loop)
+}
+window.__game={ev:startEvent,lv:()=>JSON.stringify({plats,gaps}),get P(){return P},set(x){cp=x;P.x=x},get state(){return state},get ovh(){return ovh},get sh(){return SH?SH.t:-1},get fr(){return floodRise},get ev2(){return JSON.stringify(EV)},keys};
+})();
+</script></body></html>
