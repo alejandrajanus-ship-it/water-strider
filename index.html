@@ -18,6 +18,7 @@ body{display:flex;align-items:center;justify-content:center}
 #rot{position:fixed;inset:0;background:#14142a;color:#ffd23c;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;font:bold 22px "Courier New",monospace;z-index:8;padding:20px;line-height:1.6}
 #rot .ic{font-size:64px;animation:rt 2s infinite}@keyframes rt{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 html,body{overscroll-behavior:none;touch-action:manipulation}
+#pb{position:fixed;bottom:12px;left:calc(50% + 34px);width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,.2);border:3px solid rgba(255,255,255,.6);font-size:20px;z-index:7;cursor:pointer;touch-action:none;padding:0;display:none;color:#fff}
 #snd{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:48px;height:48px;border-radius:12px;background:rgba(255,255,255,.2);border:3px solid rgba(255,255,255,.6);font-size:22px;z-index:7;cursor:pointer;touch-action:none;padding:0}
 #brief{position:fixed;inset:0;background:#1a1d33;overflow-y:auto;overflow-x:hidden;display:none;z-index:6;touch-action:pan-y;font-family:"Courier New",monospace;color:#1a1a1a;-webkit-overflow-scrolling:touch}
 #brief .wrap{max-width:1100px;margin:0 auto;padding:16px 14px 40px}
@@ -62,13 +63,13 @@ html,body{overscroll-behavior:none;touch-action:manipulation}
 <div id="scr"><img id="scrimg" alt=""><div class="hint" id="hint">TAP OR PRESS ANY KEY</div></div>
 <div id="brief"></div>
 <div id="rot"><div class="ic">📱</div><div>Turn your phone sideways<br>Handy quer halten<br>Gira el móvil</div></div>
-<button id="snd" aria-label="sound">🔊</button>
+<button id="snd" aria-label="sound">🔊</button><button id="pb" aria-label="pause">⏸</button>
 <div id="pad"><div class="grp"><div class="b" data-k="L">&lt;</div><div class="b" data-k="R">&gt;</div></div><div class="grp"><div class="b" data-k="J">JUMP</div></div></div>
 <script>
 (()=>{
 const W=384,H=216;
 let SEC=1,WORLD=13950,FLAG=13800,GAP0,GAP1,LAUFEN_X,CPS,SHIPS,HEATS,REEDS,PLANTS=[],BEAV=[],LM=[],HAS_FALLS=true;
-let SURGES=[],surgeDone=[false,false],LMSAY=[],ALG=[],LIT=[],ANG=[],YEAR=2018,NF=6;
+let DRYZ=[],PU=[],DF=[],SURGES=[],surgeDone=[false,false],LMSAY=[],ALG=[],LIT=[],ANG=[],YEAR=2018,NF=6;
 function setSection(n){SEC=n;WORLD=13950;FLAG=13800;SURGES=[];PLANTS=[];BEAV=[];LM=[];SHIPS=[];HEATS=[];REEDS=[];GAP0=GAP1=LAUFEN_X=-99999;HAS_FALLS=false;
  if(n===1){CPS=[2300,4800,7000,9300,11600,13000];SURGES=[{x:4200},{x:9000}];
   LM=[{x:3600,k:'gorge',n:'VIA MALA'},{x:7600,k:'town',n:'CHUR'},{x:10400,k:'castle',n:'VADUZ'},{x:13300,k:'lake',n:'LAKE CONSTANCE'}]}
@@ -88,9 +89,12 @@ let pending=Object.keys(files).length;
 for(const k in files){const i=new Image();i.onload=i.onerror=()=>{if(--pending===0)boot()};i.src=files[k];img[k]=i}
 
 // ---------- input ----------
-const keys={};let lock=0;
+const keys={};let lock=0,paused=false;
+function togglePause(){if(!paused&&state!=='play')return;paused=!paused;keys.L=keys.R=keys.J=false;try{if(AC)paused?AC.suspend():AC.resume()}catch(e){}}
 const kmap={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowUp:'J',KeyW:'J',Space:'J',KeyZ:'J'};
 addEventListener('keydown',e=>{
+ if(e.code==='KeyP'||e.code==='Escape'){e.preventDefault();togglePause();return}
+ if(paused){return}
  if(state==='story'){if(e.code==='Enter'||e.code==='Space'){e.preventDefault();nextSection()}return}
  if(state==='brief'){if(e.code==='Enter'||e.code==='Space'){e.preventDefault();startGame()}return}
  if(state==='lang'){const c=e.code;if(c==='Digit1')pickLang(0);else if(c==='Digit2')pickLang(1);else if(c==='Digit3')pickLang(2);else if(c==='ArrowUp'||c==='KeyW')langSel=(langSel+2)%3;else if(c==='ArrowDown'||c==='KeyS')langSel=(langSel+1)%3;else if(c==='Enter'||c==='Space')pickLang(langSel);e.preventDefault();return}
@@ -100,7 +104,9 @@ document.querySelectorAll('.b').forEach(b=>{const k=b.dataset.k;
  const on=e=>{keys[k]=true;b.classList.add('on');e.preventDefault()};
  const off=e=>{keys[k]=false;b.classList.remove('on')};
  b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(n=>b.addEventListener(n,off))});
-addEventListener('pointerdown',e=>{if(state==='lang'){const r=cv.getBoundingClientRect();const y=(e.clientY-r.top)/r.height*H;if(y>=84&&y<174)pickLang(Math.min(2,Math.floor((y-84)/30)));return}advance()});
+document.getElementById('pb').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();togglePause()});
+addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'&&!paused)togglePause()});
+addEventListener('pointerdown',e=>{if(paused){togglePause();return}if(state==='lang'){const r=cv.getBoundingClientRect();const y=(e.clientY-r.top)/r.height*H;if(y>=84&&y<174)pickLang(Math.min(2,Math.floor((y-84)/30)));return}advance()});
 addEventListener('blur',()=>{keys.L=keys.R=keys.J=false});
 
 
@@ -152,7 +158,7 @@ let plats=[],gaps=[],pads=[],trees=[],TR=[],SW=[],LA=[],BA=[],FI=[],DR=[],BU=[],
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function mix(a,b,t){const p=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16));const A=p(a),B=p(b);return 'rgb('+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(',')+')'}
 function buildLevel(){
- const rd=rng(SEC===2?2018:SEC===1?4411:7702);plats=[];gaps=[];pads=[];trees=[];TR=[];SW=[];LA=[];BA=[];FI=[];DR=[];BU=[];CO=[];BG=[];ALG=[];LIT=[];ANG=[];
+ const rd=rng(SEC===2?2018:SEC===1?4411:7702);plats=[];gaps=[];pads=[];trees=[];TR=[];SW=[];LA=[];BA=[];FI=[];DR=[];BU=[];CO=[];BG=[];ALG=[];LIT=[];ANG=[];DRYZ=[];PU=[];DF=[];
  function gen(x0,x1){
   let x=x0;
   while(x<x1){
@@ -192,6 +198,10 @@ function buildLevel(){
  if(YEAR===2026){const rg=rng(900+SEC);FI=FI.slice(0,5);SW=SW.filter((e,i)=>i%5!==4);
   let ax=FLAG*(.35+rg()*.3);for(let k=0;k<400&&!(free(ax,50)&&free(ax+45,40)&&free(ax+95,50));k++)ax+=20;ALG.push({x:ax,w:90});
   for(let i=0;i<3;i++){let lx=2500+i*3800+rg()*800;for(let k=0;k<300&&!free(lx,30);k++)lx+=20;LIT.push({x:lx,o:i*40,k:i})}
+  for(let k=0;k<2;k++){let x0=FLAG*(.25+.38*k)+rg()*700,ok=false;for(let q=0;q<700&&x0<FLAG-800;q++){if(free(x0,50)&&free(x0+90,50)&&free(x0+180,50)&&free(x0+270,50)&&free(x0+345,50)&&!ALG.some(a=>Math.abs(a.x-x0)<450)&&!DRYZ.some(z=>Math.abs(z.a-x0)<900)){ok=true;break}x0+=20}
+   if(ok){DRYZ.push({a:x0,b:x0+360});for(let px=x0+50;px<x0+340;px+=85)PU.push({x:px,w:36})}}
+  const inD=(a,b)=>DRYZ.some(z=>z.a-30<b&&z.b+30>a);TR=TR.filter(e=>!inD(e.x-20,e.x+20));BA=BA.filter(e=>!inD(e.a,e.b));FI=FI.filter(e=>!inD(e.x-20,e.x+20));pads=pads.filter(x=>!inD(x-20,x+20));
+  for(let i=0;i<3;i++){let dx=3200+i*3600+rg()*700;for(let k=0;k<300&&!(free(dx,30)&&!inD(dx-20,dx+20));k++)dx+=20;DF.push({x:dx,o:i*30})}
   const bk=plats.filter(q=>q.t==='bank'&&q.w>=70&&q.x>1500&&q.x<FLAG-400&&!trees.some(tr=>Math.abs(tr.x-q.x-14)<20));
   for(let i=0;i<2&&bk.length;i++){const q=bk.splice((rg()*bk.length)|0,1)[0];ANG.push({x:q.x+14,y:q.y,o:(rg()*300)|0})}}
  if(HAS_FALLS)BG.push({x:300,k:'village',s:7},{x:9380,k:'village',s:9},{x:9660,k:'church',s:3});else BG.push({x:300,k:SEC===3?'aue':SEC===4?'vine':SEC===5?'weide':'forest',s:7});
@@ -243,6 +253,7 @@ function renderBrief(){
  G.forEach((v,i)=>{h+='<div class="brow'+(i===0?' you':'')+'" data-g="2" data-i="'+i+'"><span class="yr">'+yrs[i]+(i===0?' '+b.you:'')+'</span><span class="track"><span class="fill" style="left:0;width:'+v+'%"></span><span class="val">'+(i===2?'≤ 5':i===1?'≈ 50':YEAR===2026?'≈ 75':'100')+' %</span></span></div>'});
  h+='<div class="src">'+b.src2+'</div></div></div><div class="tip" id="ctip">'+b.tapb+'</div></div></div></div></div><button class="go" id="go">▶ '+b.go+'</button><div class="ctl">'+b.ctl+'</div></div>';
  el.innerHTML=h;el.style.display='block';el.scrollTop=0;
+ {const sv=readSave();if(sv&&ST[LANG]){const bt=document.createElement('button');bt.className='go';bt.style.cssText='background:#3cb4ff;font-size:17px;margin-top:10px';bt.textContent='\u23E9 '+tr('contsave')+': '+ST[LANG].names[sv.s-1].replace('2018',sv.y);bt.addEventListener('click',()=>{if(lock>0)return;loadGame(sv)});el.querySelector('.wrap').appendChild(bt)}}
  el.querySelectorAll('.fig').forEach(f=>f.addEventListener('click',()=>{el.querySelectorAll('.fig').forEach(x=>x.classList.remove('sel'));f.classList.add('sel');const d=b.figs[+f.dataset.i];document.getElementById('finfo').innerHTML='<b>'+d[0]+'</b>: '+d[1]}));
  el.querySelectorAll('.brow').forEach(r=>r.addEventListener('click',()=>{el.querySelectorAll('.brow').forEach(x=>x.classList.remove('sel'));r.classList.add('sel');const g=r.dataset.g,i=+r.dataset.i;
   const tip=g==='1'?(i===0?b.c1tip[0]:b.c1tip[i]+' '+T1[i][2]+'. '+b.src1):b.c2tip[i]+'. '+b.src2;document.getElementById('ctip').textContent=yrs[i]+': '+tip}));
@@ -261,11 +272,11 @@ Object.assign(STR.de,{title2:'OBERRHEIN · 2018',sub2:'AUEN · STRASSBURG · KAR
  m_start2:'Bei Worms blieb der Rhein im Sommer 2018 von Mitte Juli bis Ende August fast jeden Tag über 25 °C.',m_pl:'Im Jahr 2018 mussten die Kraftwerke in Fessenheim, Philippsburg und Karlsruhe ihre Leistung drosseln. Der Fluss war zu niedrig und zu warm für das Kühlwasser.',m_muns:'Straßburg: Das rote Münster blickt auf einen Fluss, der sich einst in weiten Auen ausbreitete, mit Störchen und Bibern.',m_bv:'Ein Biberdamm! Biber schaffen Teiche und kühle Orte. Ruh dich hier aus, um dein Wasser aufzufüllen.',m_low:'Bei Maxau führte der Rhein 2018 sehr wenig Wasser. Solches Niedrigwasser wurde nur etwa alle 15 Jahre erwartet.',m_fish2:'Hier leben Barben, Hechte und Lachse. Im Jahr 2018 starben viele Fische in den warmen Altwassern der Auen.'});
 Object.assign(STR.es,{title2:'RIN SUPERIOR · 2018',sub2:'LLANURAS ALUVIALES · ESTRASBURGO · KARLSRUHE',goal1:'AL RIN SUPERIOR',goal2:'AL RIN MEDIO',doneB:'SECCIÓN 2 COMPLETADA',done2B:'Rin Superior, 2018',nextB:'Próxima parada: el Rin Medio (pronto)',ev_plant:'¡CENTRAL ELÉCTRICA! ¡Agua de refrigeración caliente! ¡Quédate en las rocas!',warm:'AGUA DE REFRIGERACIÓN: DEMASIADO CALIENTE',
  m_start2:'En Worms el Rin se mantuvo por encima de 25 °C casi todos los días, de mediados de julio a finales de agosto de 2018.',m_pl:'En 2018 las centrales de Fessenheim, Philippsburg y Karlsruhe tuvieron que reducir su producción. El río estaba demasiado bajo y caliente para el agua de refrigeración.',m_muns:'Estrasburgo: la catedral roja mira un río que antes se extendía por amplias llanuras con cigüeñas y castores.',m_bv:'¡Una presa de castores! Los castores crean estanques y lugares frescos. Descansa aquí para recuperar agua.',m_low:'En Maxau el Rin bajó mucho en 2018. Una sequía así se esperaba solo una vez cada 15 años.',m_fish2:'Aquí viven barbos, lucios y salmones. En 2018 murieron muchos peces en los estanques cálidos de la llanura.'});
-Object.assign(STR.en,{rest:'REST',stress:'STRESS!',slow:'SLOWED BY HEAT, THIRST AND STRESS',over_stress:'Mo was too stressed and had no strength left.',title0:'ALPINE RHINE · 2018',sub0:'HINTERRHEIN · VIA MALA · CHUR',goal1:'TO THE HIGH RHINE',goal2:'TO THE UPPER RHINE',goal3:'TO THE MIDDLE RHINE',ev_surge:'HYDROPOWER RELEASE! The river surges!',
+Object.assign(STR.en,{paused:'PAUSED',paused2:'Press P or tap to continue',paused3:'Your progress is saved at every checkpoint.',contsave:'CONTINUE SAVED GAME',dryz:'DRY RIVER BED',ev_dry:'DRY RIVER BED! Hop from puddle to puddle!',m_dry:'Record low water: the river bed falls dry in places. Crawling over dry ground costs a lot of water and energy, so hop from puddle to puddle.',m_dead:'Dead graylings float on the warm water. Cold water fish like grayling are dying in the heat.',rest:'REST',stress:'STRESS!',slow:'SLOWED BY HEAT, THIRST AND STRESS',over_stress:'Mo was too stressed and had no strength left.',title0:'ALPINE RHINE · 2018',sub0:'HINTERRHEIN · VIA MALA · CHUR',goal1:'TO THE HIGH RHINE',goal2:'TO THE UPPER RHINE',goal3:'TO THE MIDDLE RHINE',ev_surge:'HYDROPOWER RELEASE! The river surges!',
  m_start0:'Hi Mo! The Rhine begins in the Swiss Alps. Here the water is cold and fast, fed by glaciers.',m_fish0:'Brown trout and grayling love cold, fast water. Warm summers make life harder for them.',m_hydro:'Hydropower plants in the Alps can release water suddenly. Then the river rises within minutes.',m_gorge:'The Via Mala gorge: the young Rhine cuts through steep rock.',m_chur:'Chur is one of the oldest towns in Switzerland. Below it the valley opens up.',m_castle:'Vaduz castle looks down on the wide Rhine valley.',m_lake:'Lake Constance: the Rhine pours into it with Alpine meltwater.'});
-Object.assign(STR.de,{rest:'RUHE',stress:'STRESS!',slow:'LANGSAMER DURCH HITZE, DURST UND STRESS',over_stress:'Mo hatte zu viel Stress und keine Kraft mehr.',title0:'ALPENRHEIN · 2018',sub0:'HINTERRHEIN · VIA MALA · CHUR',goal1:'ZUM HOCHRHEIN',goal2:'ZUM OBERRHEIN',goal3:'ZUM MITTELRHEIN',ev_surge:'KRAFTWERK LÄSST WASSER AB! Der Fluss steigt!',
+Object.assign(STR.de,{paused:'PAUSE',paused2:'Drücke P oder tippe zum Weiterspielen',paused3:'Dein Fortschritt wird an jedem Checkpoint gespeichert.',contsave:'SPIELSTAND FORTSETZEN',dryz:'TROCKENES FLUSSBETT',ev_dry:'TROCKENES FLUSSBETT! Hüpf von Pfütze zu Pfütze!',m_dry:'Rekord-Niedrigwasser: Das Flussbett fällt stellenweise trocken. Über trockenen Boden zu kriechen kostet viel Wasser und Energie, also hüpf von Pfütze zu Pfütze.',m_dead:'Tote Äschen treiben auf dem warmen Wasser. Kaltwasserfische wie die Äsche sterben in der Hitze.',rest:'RUHE',stress:'STRESS!',slow:'LANGSAMER DURCH HITZE, DURST UND STRESS',over_stress:'Mo hatte zu viel Stress und keine Kraft mehr.',title0:'ALPENRHEIN · 2018',sub0:'HINTERRHEIN · VIA MALA · CHUR',goal1:'ZUM HOCHRHEIN',goal2:'ZUM OBERRHEIN',goal3:'ZUM MITTELRHEIN',ev_surge:'KRAFTWERK LÄSST WASSER AB! Der Fluss steigt!',
  m_start0:'Hallo Mo! Der Rhein beginnt in den Schweizer Alpen. Hier ist das Wasser kalt und schnell, gespeist von Gletschern.',m_fish0:'Bachforellen und Äschen lieben kaltes, schnelles Wasser. Warme Sommer machen ihnen das Leben schwer.',m_hydro:'Wasserkraftwerke in den Alpen können plötzlich Wasser ablassen. Dann steigt der Fluss innerhalb von Minuten.',m_gorge:'Die Via-Mala-Schlucht: Der junge Rhein schneidet sich durch steilen Fels.',m_chur:'Chur ist eine der ältesten Städte der Schweiz. Unterhalb öffnet sich das Tal.',m_castle:'Schloss Vaduz blickt auf das weite Rheintal.',m_lake:'Der Bodensee: Der Rhein mündet mit Alpen-Schmelzwasser hinein.'});
-Object.assign(STR.es,{rest:'CALMA',stress:'¡ESTRÉS!',slow:'MÁS LENTO POR CALOR, SED Y ESTRÉS',over_stress:'Mo sufrió demasiado estrés y se quedó sin fuerzas.',title0:'RIN ALPINO · 2018',sub0:'HINTERRHEIN · VIA MALA · COIRA',goal1:'AL ALTO RIN',goal2:'AL RIN SUPERIOR',goal3:'AL RIN MEDIO',ev_surge:'¡LA CENTRAL SUELTA AGUA! ¡El río crece!',
+Object.assign(STR.es,{paused:'PAUSA',paused2:'Pulsa P o toca para continuar',paused3:'Tu progreso se guarda en cada punto de control.',contsave:'CONTINUAR PARTIDA GUARDADA',dryz:'LECHO SECO DEL RÍO',ev_dry:'¡LECHO SECO! ¡Salta de charco en charco!',m_dry:'Agua baja récord: el lecho del río se seca en algunos tramos. Arrastrarse por el suelo seco cuesta mucha agua y energía, así que salta de charco en charco.',m_dead:'Hay tímalos muertos flotando en el agua cálida. Los peces de agua fría como el tímalo mueren con el calor.',rest:'CALMA',stress:'¡ESTRÉS!',slow:'MÁS LENTO POR CALOR, SED Y ESTRÉS',over_stress:'Mo sufrió demasiado estrés y se quedó sin fuerzas.',title0:'RIN ALPINO · 2018',sub0:'HINTERRHEIN · VIA MALA · COIRA',goal1:'AL ALTO RIN',goal2:'AL RIN SUPERIOR',goal3:'AL RIN MEDIO',ev_surge:'¡LA CENTRAL SUELTA AGUA! ¡El río crece!',
  m_start0:'¡Hola, Mo! El Rin nace en los Alpes suizos. Aquí el agua es fría y rápida, alimentada por glaciares.',m_fish0:'A las truchas y los tímalos les encanta el agua fría y rápida. Los veranos cálidos se lo ponen difícil.',m_hydro:'Las centrales hidroeléctricas de los Alpes pueden soltar agua de repente. Entonces el río sube en minutos.',m_gorge:'La garganta de Via Mala: el joven Rin corta la roca escarpada.',m_chur:'Coira es una de las ciudades más antiguas de Suiza. Más abajo el valle se abre.',m_castle:'El castillo de Vaduz mira el amplio valle del Rin.',m_lake:'El lago de Constanza: el Rin desemboca en él con agua de deshielo alpino.'});
 Object.assign(STR.en,{title3:'MIDDLE RHINE · 2018',sub3:'LORELEY · KAUB · VINEYARDS',title4:'LOWER RHINE · 2018',sub4:'COLOGNE · DUISBURG · ROTTERDAM',goal4:'TO THE LOWER RHINE',
  m_start3:'At Koblenz the Rhine stayed above 25 °C for 31 days in a row in 2018.',m_fish3:'Ship waves and low water make life hard for fish in the narrow gorge.',m_lor:'The Loreley rock rises above the narrowest part of the Rhine gorge. At low water, big ships struggle here.',m_pfalz:'Pfalzgrafenstein castle sits on a rock in the river. It was built as a toll station for ships.',m_vine:'Vineyards cover the steep slopes. In hot dry summers the grapes ripen early.',m_low4:'In October 2018 cargo ships on the Middle Rhine could load only about 20 % of their usual cargo.',
@@ -320,14 +331,17 @@ function die(k){sfx('die');lives=0;flash=20;overWhy=k;state='over'}
 let LANG='en',langSel=0,flies=0,ckT=0,pop=null,oneT=0,coins=[];
 const tr=k=>(STR[LANG]&&STR[LANG][k])||STR.en[k]||k;
 function pickLang(i){LANG=['en','de','es'][i];document.documentElement.lang=LANG;document.getElementById('hint').textContent=tr('hintkey');state='brief';renderBrief();lock=20}
-function nextSection(){if(lock>0||state!=='story')return;document.getElementById('brief').style.display='none';lock=20;if(SEC<5){setSection(SEC+1);buildLevel();newGame(true)}else state='done'}
+function saveGame(){try{localStorage.setItem('ws_save',JSON.stringify({y:YEAR,s:SEC,cp:cp,fl:flies,lv:lives}))}catch(e){}}
+function readSave(){try{return JSON.parse(localStorage.getItem('ws_save')||'null')}catch(e){return null}}
+function loadGame(sv){document.getElementById('brief').style.display='none';YEAR=sv.y;NF=YEAR===2026?5:6;setSection(sv.s);buildLevel();lock=20;newGame();cp=sv.cp;flies=sv.fl||0;spawn();lives=Math.max(3,sv.lv||3)}
+function nextSection(){if(lock>0||state!=='story')return;document.getElementById('brief').style.display='none';lock=20;if(SEC<5){setSection(SEC+1);buildLevel();newGame(true);saveGame()}else{state='done';try{localStorage.setItem('ws_save',JSON.stringify({y:YEAR===2018?2026:2018,s:1,cp:40,fl:0,lv:3}))}catch(e){}}}
 function startGame(){if(lock>0)return;document.getElementById('brief').style.display='none';lock=20;newGame()}
 function heart(x,y){const c='#ff2a55';R(x+1,y,2,1,c);R(x+4,y,2,1,c);R(x,y+1,7,2,c);R(x+1,y+3,5,1,c);R(x+2,y+4,3,1,c);R(x+3,y+5,1,1,c);R(x+1,y+1,1,1,'#ff9ab0')}
 let P,fish,trout,swifts,larvae,bathers,bugs,drops,water,lives,boost,t,cam,state,cp,inv,msg,queue,said,coyote,jHeld,respT,temp,caught,restFx,shade,flash;
 let slowF=1,en=1,oilCool=60*240,ovh=0,vortHits=0,overWhy='over2',spriteRed=null;
 let SH=null,HT=0,heatA=0,spinT=0,VX=[],shipDone=[false,false],heatDone=[false,false];
 let EV={type:null,t:0,w:0},nextEv=2400,rainA=0,floodRise=0,oilA=0,banner=null,cloudV=0;
-function floorY(){return 160+(100-water)*0.12-floodRise}
+function floorY(){return 160+(100-water)*(YEAR===2026?.16:.12)-floodRise}
 function inGap(x){for(const g of gaps)if(x>=g.a&&x<g.b)return true;return false}
 function reset(full){
  if(full){en=1;lives=3;water=YEAR===2026?80:100;caught=0;cp=40;said={};flies=0;shipDone=[false,false];heatDone=[false,false];surgeDone=[false,false];SH=null;HT=0;heatA=0;VX=[];spinT=0;
@@ -382,8 +396,9 @@ function update(){
  floodRise+=((floodOn?16:0)-floodRise)*.02;
  if(HT>0)HT--;heatA+=((HT>0?1:0)-heatA)*.03;
  if(boost>0)boost--;
+ const inDry=DRYZ.some(z=>P.x>z.a&&P.x<z.b),onPud=PU.some(p=>Math.abs(P.x-p.x)<p.w/2),crawl=inDry&&P.ground&&!onPud;
  const dryF=water<35?(35-water)/35:0,hotF=Math.max(0,(temp-24)/8);slowF=Math.max(.45,1-.3*dryF-.25*hotF-(en<.3?.3*(.3-en)/.3:0));
- let mv=(boost>0?2.9:1.9)*(1-.4*heatA)*slowF;if(spinT>0){mv=4.5;spinT--}
+ let mv=(boost>0?2.9:1.9)*(1-.4*heatA)*slowF*(crawl?.55:1);if(spinT>0){mv=4.5;spinT--}
  const ac=.24-.1*rainA;
  if(L){P.vx-=ac;P.face=-1}if(R2){P.vx+=ac;P.face=1}
  if(!L&&!R2)P.vx*=P.ground?.78+.15*rainA:.95;
@@ -403,7 +418,7 @@ function update(){
  if(P.x<10){P.x=10;P.vx=0}if(P.x>WORLD-10){P.x=WORLD-10;P.vx=0}
  if(wasG&&!P.ground&&P.vy>=0)coyote=6;else if(coyote>0)coyote--;
  if(P.y>250){lose('swept');return}
- for(const c of CPS)if(P.x>c&&cp<c){cp=c;ckT=150;sfx('cp');water=Math.min(100,water+15)}
+ for(const c of CPS)if(P.x>c&&cp<c){cp=c;ckT=150;sfx('cp');water=Math.min(100,water+15);saveGame()}
  // special set pieces
  for(let i=0;i<SHIPS.length;i++)if(!shipDone[i]&&P.x>SHIPS[i].x){shipDone[i]=true;SH={t:0};banner={k:'ev_ship2',t:220};sfx('horn')}
  for(let i=0;i<SURGES.length;i++)if(!surgeDone[i]&&P.x>SURGES[i].x){surgeDone[i]=true;if(EV.type===null){EV={type:'flood',t:0,w:200};banner={k:'ev_surge',t:220};sfx('siren');if(!said.hydro){said.hydro=1;say('hydro')}}}
@@ -429,18 +444,20 @@ function update(){
  if(P.x<10)P.x=10
  // water, shade, rest
  shade=false;for(const tr of trees)if(Math.abs(P.x-tr.x)<24&&P.y<tr.y+6)shade=true;
- let rest=false;if(P.ground&&Math.abs(P.vx)<.3&&!J)for(const p of pads)if(Math.abs(P.x-p)<16&&P.y>=fy-1)rest=true;
+ let rest=false;if(P.ground&&Math.abs(P.vx)<.3&&!J){for(const p of pads)if(Math.abs(P.x-p)<16&&P.y>=fy-1)rest=true;for(const p of PU)if(Math.abs(P.x-p.x)<p.w/2&&P.y>=fy-1)rest=true}
+ const dryNow=inDry&&onFloor&&!onPud;if(dryNow){water-=.03;if(!said.dryz){said.dryz=1;banner={k:'ev_dry',t:240};say('dry')}}
+ if(!said.dead&&DF.some(d=>Math.abs(d.x-P.x)<300)){said.dead=1;say('dead')}
  for(const b of BEAV)if(P.ground&&Math.abs(P.vx)<.3&&!J&&P.x>b+10&&P.x<b+110&&Math.abs(P.y-140)<1.5)rest=true;
  if(rest){water=Math.min(100,water+.1);restFx++}else restFx=0;
  {const idleN=P.ground&&Math.abs(P.vx)<.3&&!J&&!L&&!R2;
   if(idleN&&(rest||shade))en=Math.min(1,en+.002);
-  else{const st=(SH||EV.type==='flood'?2:1)*(1+heatA*1.5);en=Math.max(0,en-(idleN?.00012:.0003)*st)}
+  else{const st=(SH||EV.type==='flood'?2:1)*(1+heatA*1.5)*(dryNow?3.5:1);en=Math.max(0,en-(idleN?.00012:.0003)*st)}
   if(en<=0){die('over_stress');return}}
  if(!shade&&!rest)water-=100/(300*60)*(1+.5*P.x/FLAG)*(1+4*heatA)*(SEC>=4?1.15:1);
  if(water<=0){water=0;lose('dry');return}
  if((heatA>.5||(inPl&&P.y>=fy-3&&!inGap(P.x)))&&!shade&&!rest)ovh=Math.min(1,ovh+(inPl?1/300:1/420));else ovh=Math.max(0,ovh-1/120);
  if(ovh>=1){die('over_heat');return}
- const tt=(YEAR===2026?1:0)+(SEC===1?9+8*Math.min(1,P.x/FLAG):22+5*Math.min(1,P.x/FLAG))+4*heatA+(inPl?3:0)-(shade?1:0);temp+=(tt-temp)*.05;
+ const tt=(YEAR===2026?2:0)+(SEC===1?9+8*Math.min(1,P.x/FLAG):22+5*Math.min(1,P.x/FLAG))+4*heatA+(inPl?3:0)-(shade?1:0);temp+=(tt-temp)*.05;
  // messages (only while standing still)
  if(HAS_FALLS){if(!said.munot&&P.x>330){said.munot=1;say('munot')}
  if(!said.falls&&P.x>GAP0-300){said.falls=1;say('falls')}
@@ -481,7 +498,7 @@ function update(){
 function R(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function T(s,x,y,sz,c,al,o){ctx.font='bold '+sz+'px "Courier New",monospace';ctx.textAlign=al||'left';ctx.fillStyle=o||'#000';
  for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1],[1,1]])ctx.fillText(s,x+dx,y+dy);ctx.fillStyle=c;ctx.fillText(s,x,y)}
-function hill(cx,base,hw,h,c1,c2){for(let i=0;i<h;i+=3){const w=hw*(1-i/h);R(cx-w,base-i,w,3,c1);R(cx,base-i,w,3,c2)}}
+function hill(cx,base,hw,h,c1,c2){for(let i=0;i<h;i+=3){const w=SEC===3?hw*Math.sqrt(Math.max(0,1-(i/h)*(i/h))):hw*(1-i/h);R(cx-w,base-i,w,3,c1);R(cx,base-i,w,3,c2)}}
 function wrap(s,w){const out=[];let line='';for(const wd of s.split(' ')){const tst=line?line+' '+wd:wd;if(ctx.measureText(tst).width>w&&line){out.push(line);line=wd}else line=tst}out.push(line);return out}
 function cloudPuff(x,y,s){R(x,y,24*s,6*s,'#fff');R(x+4*s,y-4*s,14*s,4*s,'#fff');R(x+8*s,y+6*s,12*s,2*s,'#d8f0ff')}
 
@@ -497,7 +514,7 @@ function drawBG(it,sx,fy){
   if(k==='church'){R(sx-4,fy-50,8,36,'#f5e6c8');for(let r=0;r<4;r++)R(sx-4+r,fy-54-r*2,8-2*r,2,'#c0392b');R(sx-1,fy-66,2,8,'#444');R(sx-3,fy-63,6,2,'#444');R(sx-2,fy-44,4,6,'#6a4a22')}
  }else if(k==='forest'){
   hill(sx,fy+10,95,24,'#0d6e22','#0a5a1a');
-  for(let i=0;i<12;i++){const tx=sx-70+i*12+(rn()*5|0),th=14+(rn()*8|0);for(let r=0;r<th;r+=3)R(tx-(th-r)/3,fy-14-th+r,(th-r)*2/3+2,3,i%2?'#0a5a1a':'#127a2a')}
+  for(let i=0;i<12;i++){const tx=sx-70+i*12+(rn()*5|0),th=14+(rn()*8|0);for(let r=0;r<th;r+=3)R(tx-(r+3)/3,fy-14-th+r,(r+3)*2/3+2,3,i%2?'#0a5a1a':'#127a2a')}
  }else if(k==='weide'){
   hill(sx,fy+10,100,12,'#5ab04a','#449a38');
   for(let i=0;i<4;i++){const cx=sx-60+i*28+(rn()*8|0);R(cx,fy-10,5,2,'#6a4a22');R(cx-1,fy-18,3,8,'#6a4a22');R(cx-6,fy-24,14,7,'#2a8a30');R(cx-4,fy-27,9,4,'#2a8a30')}
@@ -612,6 +629,8 @@ function drawWorld(){
    const ix=8000-cam;R(ix,fy-16,16,16,'#1a1a22');for(let k=0;k<3;k++)R(ix+2,fy-14+((t>>1)+k*4)%12,12,2,'#999');R(ix,fy-18,16,2,'#ffd23c');
    for(let i=0;i<5;i++){const ax=7720+((t*1.2+i*56)%280)-cam;T('>',ax,fy+12,9,'#fff','center')}}}
  for(const v of VX){const x=v.x-cam;if(x<-30||x>W+30)continue;R(x-6,fy+1,12,5,'#0a3a8a');for(let k=0;k<9;k++){const a=t*.25+k*.7,r=2+k*1.5;R(x+Math.cos(a)*r*1.8,fy+3+Math.sin(a)*r*.45,3,2,'#fff')}}
+ for(const z of DRYZ){const x0=z.a-cam,w=z.b-z.a;if(x0>W||x0+w<0)continue;R(x0,fy,w,H-fy,'#a8743c');R(x0,fy,w,3,'#c89458');for(let i=0;i<w;i+=23){R(x0+i,fy+6+(i*7%11),14,1,'#6a4620');R(x0+i+7,fy+12+(i*5%13),1,9,'#6a4620');R(x0+i+3,fy+24+(i*3%17),11,1,'#6a4620')}for(const p of PU)if(p.x>z.a&&p.x<z.b){const px=p.x-cam;R(px-p.w/2,fy-1,p.w,5,'#3c9cff');R(px-p.w/2+4,fy+4,p.w-8,3,'#1a66d8');R(px-6,fy,8,1,'#cfeaff')}T(tr('dryz'),x0+w/2,fy+44,8,'#ffe9b0','center')}
+ for(const d of DF){const x=d.x-cam;if(x<-20||x>W+20)continue;const y=fy-1+Math.round(Math.sin((t+d.o)*.05));R(x-8,y-3,16,5,'#dcdcdc');R(x+6,y-4,4,5,'#cfcfcf');R(x-10,y-4,4,7,'#cfcfcf');R(x+3,y-2,2,2,'#111');R(x-4,y,8,1,'#9a9a9a')}
  // platforms
  for(const p of plats){const x=p.x-cam;if(x>W||x+p.w<0)continue;const bot=fy+10;
   if(p.t==='bank'){R(x,p.y,p.w,bot-p.y,'#9a5a1c');for(let yy=p.y+6,r=0;yy<bot;yy+=8,r++){R(x,yy,p.w,1,'#5a3410');for(let xx=(r%2)*8;xx<p.w;xx+=16)R(x+xx,yy,1,8,'#5a3410')}
@@ -743,16 +762,20 @@ function drawLang(){
 }
 let last=0,acc=0;
 const rotEl=document.getElementById('rot'),briefEl=document.getElementById('brief'),mqP=matchMedia('(orientation:portrait) and (max-width:820px)');
+const pbEl=document.getElementById('pb');
+function drawPause(){R(0,0,W,H,'rgba(10,10,30,.78)');T(tr('paused'),W/2,86,24,'#ffd23c','center');T(tr('paused2'),W/2,112,10,'#fff','center');T(tr('paused3'),W/2,132,9,'#9be000','center')}
 function loop(ts){rotEl.style.display=(mqP.matches&&briefEl.style.display!=='block')?'flex':'none';
  acc+=Math.min(100,ts-last);last=ts;
- while(acc>=16.67){update();acc-=16.67}
+ while(acc>=16.67){if(!paused)update();acc-=16.67}
+ pbEl.style.display=(state==='play'||paused)?'block':'none';
  if(state==='lang')drawLang();
  else if(state==='over')drawEnd(true);
  else if(state==='done')drawEnd(false);
  else if(state==='oilover')drawOil();
  else{drawWorld();drawFX();drawHUD()}
+ if(paused)drawPause();
  requestAnimationFrame(loop)
 }
-window.__game={ev:startEvent,lvY:()=>({alg:ALG,lit:LIT,ang:ANG,fi:FI.length,year:YEAR,w:water}),lv:()=>JSON.stringify({plats,gaps}),get P(){return P},set(x){cp=x;P.x=x},get state(){return state},sec(){return SEC},go2(n,y){if(y){YEAR=y;NF=y===2026?5:6}document.getElementById('brief').style.display='none';setSection(n||3);buildLevel();newGame(true)},story(){renderStory(SEC);state='story';lock=0},get ac(){return AC?AC.state+' muted='+muted+' t='+AC.currentTime.toFixed(2):'none'},get ovh(){return ovh},get en(){return en},setEn(v){en=v},get oc(){return oilCool},get sh(){return SH?SH.t:-1},get fr(){return floodRise},get ev2(){return JSON.stringify(EV)},keys};
+window.__game={ev:startEvent,lvY:()=>({dz:DRYZ,pu:PU.length,df:DF.length,alg:ALG,lit:LIT,ang:ANG,fi:FI.length,year:YEAR,w:water}),lv:()=>JSON.stringify({plats,gaps}),get P(){return P},set(x){cp=x;P.x=x},get state(){return state},sec(){return SEC},go2(n,y){if(y){YEAR=y;NF=y===2026?5:6}document.getElementById('brief').style.display='none';setSection(n||3);buildLevel();newGame(true)},story(){renderStory(SEC);state='story';lock=0},get ac(){return AC?AC.state+' muted='+muted+' t='+AC.currentTime.toFixed(2):'none'},get ovh(){return ovh},get en(){return en},setEn(v){en=v},get oc(){return oilCool},get sh(){return SH?SH.t:-1},get fr(){return floodRise},get ev2(){return JSON.stringify(EV)},keys};
 })();
 </script></body></html>
